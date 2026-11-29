@@ -20,6 +20,7 @@ public class TrainingDummy : MonoBehaviour, IDamageable
         sr = GetComponentInChildren<SpriteRenderer>();
         health = maxHealth;
         basePos = sr.transform.localPosition;
+        PhysicsLayers.MakeActor(this);
     }
 
     public void TakeHit(float damage, Vector2 dir, Vector2 point)

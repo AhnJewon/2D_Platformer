@@ -1,8 +1,9 @@
 """Minimal GIMP XCF reader (8-bit RGB/RGBA, RLE/zlib/none) and compositor, no GIMP needed.
 
-read_layers(path) -> (W, H, layers)   layers in file order (top first); each:
+read_layers(path, with_pixels=True) -> (W, H, layers)   layers in file order (top first); each:
     dict(name, group, visible (incl. parent groups), opacity 0..1, offset (x, y), pixels RGBA uint8 array or None)
     A layer mask (when "Apply Layer Mask" is on) is multiplied into the layer's alpha.
+layer_order(path) -> names of the visible, non-group layers, top first (no pixels decoded; REF* layers skipped)
 composite(path, skip=lambda name: False) -> RGBA uint8 array (H, W, 4)
     Normal-mode stack of the visible, non-group layers (layer opacity applied; blend modes ignored).
 """
@@ -14,7 +15,7 @@ PROP_GROUP_ITEM, PROP_ITEM_PATH, PROP_FLOAT_OPACITY = 29, 30, 33
 PROP_APPLY_MASK = 11
 
 
-def read_layers(path):
+def read_layers(path, with_pixels=True):
     d = open(path, 'rb').read()
     if not d.startswith(b'gimp xcf '): raise ValueError('not an XCF file: ' + path)
     ver = d[9:13]
@@ -107,9 +108,9 @@ def read_layers(path):
         group = PROP_GROUP_ITEM in pr
         L = dict(name=name, group=group, visible=vis, opacity=op, path=path_,
                  offset=struct.unpack('>ii', pr[PROP_OFFSETS]) if PROP_OFFSETS in pr else (0, 0),
-                 pixels=None if group else pixels(hp))
+                 pixels=None if group or not with_pixels else pixels(hp))
         apply_mask = struct.unpack('>I', pr[PROP_APPLY_MASK])[0] != 0 if PROP_APPLY_MASK in pr else True
-        if mp and not group and apply_mask:
+        if mp and not group and apply_mask and with_pixels:
             m = mp + 8
             ml = struct.unpack('>I', d[m:m + 4])[0]; m += 4 + ml     # channel name
             _, m = props(m)
@@ -125,6 +126,11 @@ def read_layers(path):
             parent = by_path.get(L['path'][:k])
             if parent is not None and not parent['visible']: L['visible'] = False
     return W, H, layers
+
+
+def layer_order(path):
+    return [L['name'] for L in read_layers(path, with_pixels=False)[2]
+            if not L['group'] and L['visible'] and not L['name'].strip().upper().startswith('REF')]
 
 
 def composite(path, skip=lambda name: False):

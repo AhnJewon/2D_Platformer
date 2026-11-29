@@ -60,5 +60,47 @@
   ],
   "flags": [],
   "source": "ArtSource/Characters/Officer/Source/face/hurt_face_naiv5_preset_seed50101.png"
+ },
+ "Eye_Wide": {
+  "dst": "Assets/Characters/Officer/Face/Eye_Wide.png",
+  "ppu": 400,
+  "pivot": [
+   90.5,
+   98.5
+  ],
+  "size": [
+   200,
+   200
+  ],
+  "flags": [],
+  "source": "ArtSource/Characters/Officer/Source/face/wide_eye_naiv5_preset_ref2_f6d077.png"
+ },
+ "Eye_NoPupil": {
+  "dst": "Assets/Characters/Officer/Face/Eye_NoPupil.png",
+  "ppu": 400,
+  "pivot": [
+   90.5,
+   98.5
+  ],
+  "size": [
+   200,
+   200
+  ],
+  "flags": [],
+  "source": "ArtSource/Characters/Officer/Rig/Parts/18_eye_main_without_pupil.xcf"
+ },
+ "Pupil_Constricted": {
+  "dst": "Assets/Characters/Officer/Face/Pupil_Constricted.png",
+  "ppu": 400,
+  "pivot": [
+   90.5,
+   98.5
+  ],
+  "size": [
+   200,
+   200
+  ],
+  "flags": [],
+  "source": "ArtSource/Characters/Officer/Rig/Parts/18_constricted_pupil.xcf"
  }
 }

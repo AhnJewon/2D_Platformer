@@ -1,0 +1,7 @@
+{
+ "_note": "Inputs for Tools/update_parts.py, relative to the project root. order_xcf: GIMP file whose layer stack (top = front) sets the draw order when saved after layer_order.json.",
+ "source": "parts",
+ "parts": "ArtSource/Characters/Android/Rig/Parts",
+ "pngs": "ArtSource/Characters/Android/Rig/layers",
+ "order_xcf": "Assets/Characters/Android/Android.xcf"
+}

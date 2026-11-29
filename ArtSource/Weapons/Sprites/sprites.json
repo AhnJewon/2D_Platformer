@@ -78,5 +78,53 @@
    "from_black"
   ],
   "source": "ArtSource/Weapons/Source/muzzleflash_naiv5_seed40301.png"
+ },
+ "ThrustSmear": {
+  "dst": "Assets/Weapons/ThrustSmear.png",
+  "ppu": 612.105,
+  "pivot": [
+   1163.0,
+   380.0
+  ],
+  "size": [
+   1216,
+   832
+  ],
+  "flags": [
+   "from_black"
+  ],
+  "source": "ArtSource/Weapons/Source/thrust_smear_nai45_fccb8f.png"
+ },
+ "ThrustLines": {
+  "dst": "Assets/Weapons/ThrustLines.png",
+  "ppu": 528.636,
+  "pivot": [
+   1163.0,
+   387.0
+  ],
+  "size": [
+   1216,
+   832
+  ],
+  "flags": [
+   "from_black"
+  ],
+  "source": "ArtSource/Weapons/Source/thrust_lines_nai45_de526d.png"
+ },
+ "ExecSlash": {
+  "dst": "Assets/Weapons/ExecSlash.png",
+  "ppu": 162.105,
+  "pivot": [
+   426.0,
+   494.0
+  ],
+  "size": [
+   1024,
+   1024
+  ],
+  "flags": [
+   "from_black"
+  ],
+  "source": "ArtSource/Weapons/Source/execslash_nai45_9f6460.png"
  }
 }

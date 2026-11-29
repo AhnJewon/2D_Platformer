@@ -11,7 +11,7 @@ ArtSource/
   References/   motion and game references (shared)
   backups/      automatic backups (not committed)
 Assets/
-  Characters/<Name>/   Player.psb, Player.prefab, Animations/, Hands/, Face/, Slide/
+  Characters/<Name>/   <Name>.psb + .prefab (the player's: Player.psb, Player.prefab), Animations/, Hands/, Face/, Slide/
   Weapons/             weapon sprites and WeaponData assets
   Props/
 The character is picked with --character <Name> (where supported) or the CHARACTER environment variable;
@@ -33,9 +33,12 @@ def rig_dir(name=None): return os.path.join(char_dir(name), 'Rig')
 def source_dir(name=None): return os.path.join(char_dir(name), 'Source')
 def sprites_dir(name=None): return os.path.join(char_dir(name), 'Sprites')
 def assets_dir(name=None): return os.path.join(ROOT, 'Assets', 'Characters', name or CHARACTER)
-def psb(name=None): return os.path.join(assets_dir(name), 'Player.psb')
-def prefab_rel(name=None): return 'Assets/Characters/%s/Player.prefab' % (name or CHARACTER)
-def psb_rel(name=None): return 'Assets/Characters/%s/Player.psb' % (name or CHARACTER)
+# file name of the rig PSB/prefab in Assets/Characters/<Name>/: <Name>.psb, except the player's (kept as Player.psb)
+RIG_FILE = {'Officer': 'Player'}
+def rig_file(name=None): n = name or CHARACTER; return RIG_FILE.get(n, n)
+def psb(name=None): return os.path.join(assets_dir(name), rig_file(name) + '.psb')
+def prefab_rel(name=None): return 'Assets/Characters/%s/%s.prefab' % (name or CHARACTER, rig_file(name))
+def psb_rel(name=None): return 'Assets/Characters/%s/%s.psb' % (name or CHARACTER, rig_file(name))
 
 
 def sprite_sets():

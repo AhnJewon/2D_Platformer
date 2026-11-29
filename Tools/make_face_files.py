@@ -105,7 +105,44 @@ def hurt_from_nai(box):
     return layer, mk
 
 
-EXPRESSIONS = {'Eye_Hurt': hurt_from_nai}
+# NAI V5 + wiki preset with the character's own head as a precise reference (character, strength 2): wide-eyed,
+# constricted pupils (horror), id f6d077 of the seed 51201 batch. Used while the Android holds the player up.
+# Only the eye is taken: the generated eye white (filled, with the tiny iris) grown a little to take the lid lines and
+# lashes, keeping nothing bright outside the eye white (skin, hair). Scaled so the eye white is 56 px wide (a bit
+# bigger than the rig's normal eye: wide-eyed) and centred on the normal eye.
+WIDE_SRC = os.path.join(NAI, 'wide_eye_naiv5_preset_ref2_f6d077.png')
+WIDE_EYE = dict(white_box=(536, 440, 661, 578), white_width=125, scale_to=56, target=(481, 219))   # source / canvas px
+
+
+def wide_from_nai(box):
+    from scipy import ndimage
+    W, H = CROP[2] - CROP[0], CROP[3] - CROP[1]
+    src = Image.open(WIDE_SRC).convert('RGBA')
+    a = np.asarray(src).astype(np.int32)
+    rgb = a[..., :3]
+    lum = rgb.max(2)
+    x0, y0, x1, y1 = WIDE_EYE['white_box']
+    white = (rgb.min(2) > 235) & (rgb.max(2) - rgb.min(2) < 12) & (a[..., 3] > 200)
+    lab, n = ndimage.label(white)
+    pick = lab[(y0 + y1) // 2, (x0 + x1) // 2]
+    if pick == 0:   # the centre may sit on the iris: take the biggest white piece inside the box
+        sub = lab[y0:y1, x0:x1]; ids, cnt = np.unique(sub[sub > 0], return_counts=True); pick = ids[cnt.argmax()]
+    eye = ndimage.binary_fill_holes(lab == pick)
+    near = ndimage.binary_dilation(eye, iterations=14)
+    m = (near & (eye | (lum <= 180))).astype(np.float32) * (a[..., 3] / 255.0)
+    m = ndimage.gaussian_filter(m, 0.7)
+    k = WIDE_EYE['scale_to'] / WIDE_EYE['white_width']
+    big = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+    mask = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8), 'L').resize(big.size, Image.LANCZOS)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    tx, ty = WIDE_EYE['target'][0] - CROP[0], WIDE_EYE['target'][1] - CROP[1]
+    off = (round(tx - cx * k), round(ty - cy * k))
+    layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); layer.paste(big, off)
+    mk = Image.new('L', (W, H), 0); mk.paste(mask, off)
+    return layer, mk
+
+
+EXPRESSIONS = {'Eye_Hurt': hurt_from_nai, 'Eye_Wide': wide_from_nai}
 
 os.makedirs(OUT, exist_ok=True)
 meta_path = os.path.join(OUT, 'sprites.json')
@@ -119,7 +156,7 @@ try:
     for name, draw in EXPRESSIONS.items():
         out = os.path.join(OUT, name + '.xcf')
         meta[name] = dict(dst='Assets/Characters/%s/Face/%s.png' % (PP.CHARACTER, name), ppu=400, pivot=[round(pivot[0], 2), round(pivot[1], 2)],
-                          size=[W, H], flags=[], source=os.path.relpath(HURT_SRC, ROOT).replace(os.sep, '/') if name == 'Eye_Hurt' else 'placeholder')
+                          size=[W, H], flags=[], source=os.path.relpath({'Eye_Hurt': HURT_SRC, 'Eye_Wide': WIDE_SRC}[name], ROOT).replace(os.sep, '/') if name in ('Eye_Hurt', 'Eye_Wide') else 'placeholder')
         if os.path.exists(out): continue
         layers = []
         def add(img, lname, **kw):

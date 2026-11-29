@@ -28,6 +28,9 @@ public class PlayerHurt : MonoBehaviour, IDamageable
     public float shake = 0.09f;
     [Header("Face")]
     public Sprite hurtEyes;                  // pivot = the eye's centre (ArtSource/Characters/Officer/Sprites/Eye_Hurt.xcf)
+    // wide, horrified eyes for death scenes (the user's drawings, Tools/update_eye_swap.py): the eye with no pupil and
+    // the pinpoint pupil on its own, so the pupil can tremble. Same pivot as the hurt eyes.
+    public Sprite wideEye, wideEyePupil;
     public float faceTime = 0.5f;
 
     public bool Invincible => Time.time < invUntil;
@@ -38,7 +41,8 @@ public class PlayerHurt : MonoBehaviour, IDamageable
     Transform model, spine, neck, head, hip, nearUpper, farUpper, nearFore, farFore;
     SpriteRenderer[] rig;
     readonly List<SpriteRenderer> eyes = new List<SpriteRenderer>();
-    SpriteRenderer hurtEyeSr;
+    SpriteRenderer hurtEyeSr, wideEyeSr, pupilSr;
+    Vector3 pupilBase;
     float hitTime = -10f, hitReal = -10f, invUntil = -10f, side = 1f;
     public float flashTime = 0.1f;           // real seconds (not stretched by the hit-stop)
     public float flashStrength = 0.45f;
@@ -77,6 +81,23 @@ public class PlayerHurt : MonoBehaviour, IDamageable
             go.transform.rotation = model.rotation;
             go.transform.localScale = Vector3.one;
             hurtEyeSr = go.AddComponent<SpriteRenderer>(); hurtEyeSr.sprite = hurtEyes; hurtEyeSr.sortingOrder = order; hurtEyeSr.enabled = false;
+        }
+        if (head != null && wideEye != null)
+        {
+            // the same way: the wide eye where the drawn eye is, rigid on the head bone, the pupil on top of it
+            var go = new GameObject("WideEyes");
+            go.transform.SetParent(head, false);
+            go.transform.position = eyeCentre;
+            go.transform.rotation = model.rotation;
+            go.transform.localScale = Vector3.one;
+            wideEyeSr = go.AddComponent<SpriteRenderer>(); wideEyeSr.sprite = wideEye; wideEyeSr.sortingOrder = order; wideEyeSr.enabled = false;
+            if (wideEyePupil != null)
+            {
+                var p = new GameObject("Pupil");
+                p.transform.SetParent(go.transform, false);
+                pupilSr = p.AddComponent<SpriteRenderer>(); pupilSr.sprite = wideEyePupil; pupilSr.sortingOrder = order + 1; pupilSr.enabled = false;
+                pupilBase = p.transform.localPosition;
+            }
         }
         health = maxHealth;
     }
@@ -138,6 +159,21 @@ public class PlayerHurt : MonoBehaviour, IDamageable
         var c = new Color(1f, 1f - red, 1f - red, blinkOff ? 0.35f : 1f);
         if (rig != null) foreach (var r in rig) if (r != null) r.color = c;
         if (hurtEyeSr != null) hurtEyeSr.color = c;
+    }
+
+    // Death scenes (PlayerDeath): the wide eyes replace the drawn eye; the pupil trembles by up to `tremble` px (canvas
+    // pixels, 400 px per unit), a fast jitter that never settles. Call every frame while it should tremble.
+    public void WideEyes(bool on, float tremble)
+    {
+        if (wideEyeSr == null) return;
+        wideEyeSr.enabled = on;
+        foreach (var e in eyes) e.enabled = !on;
+        if (hurtEyeSr != null && on) hurtEyeSr.enabled = false;
+        if (pupilSr == null) return;
+        pupilSr.enabled = on;
+        float t = Time.unscaledTime * 38f, amp = tremble / 400f;
+        var jitter = new Vector3((Mathf.PerlinNoise(t, 0.3f) - 0.5f) * 2f * amp, (Mathf.PerlinNoise(0.7f, t) - 0.5f) * 2f * amp * 0.6f, 0f);
+        pupilSr.transform.localPosition = pupilBase + jitter;
     }
 
     // the slide swaps the whole rig for a drawing (SlideVisual hides every rig part): leave the eyes hidden then

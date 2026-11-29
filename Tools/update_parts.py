@@ -4,13 +4,15 @@
   ... update_parts.py --source parts                                                      # ArtSource/Characters/Officer/Rig/Parts/<part>.xcf|.png (default)
   ... update_parts.py --source xcf  --xcf  ArtSource/Characters/Officer/Source/parts_canvas/UNASSIGNED_review_needed.xcf
   ... update_parts.py --source pngs --pngs ArtSource/Characters/Officer/Source/parts_canvas          # <part>.png, full 832x1216 canvas
-Run it from the project folder. Relative paths are resolved against the project root.
+Run it from the project folder. Another character: set CHARACTER=<Name> (paths below are the Officer's). Relative paths are resolved against the project root.
   ... update_parts.py --dry-run                                                           # report only, change nothing
 
 What it does
  1. Reads the parts: one file per part in ArtSource/Characters/Officer/Rig/Parts (<part>.xcf: visible layers except REF*, or <part>.png),
     or the master XCF's layers, or one full-canvas PNG per part. For continuous sync use Tools/watch_parts.py.
- 2. Checks the part names match ArtSource/Characters/Officer/Rig/layer_order.json (a new/renamed/removed part needs a rig change: it stops).
+ 2. Draw order: ArtSource/Characters/Officer/Rig/layer_order.json (top = front). Editing only the order also rebuilds the PSB;
+    Unity then re-sorts the sprites and keeps the rig.
+    Checks the part names match ArtSource/Characters/Officer/Rig/layer_order.json (a new/renamed/removed part needs a rig change: it stops).
  3. Backs up Player.psb and Player.psb.meta (the meta holds your bones/mesh/weights) to ArtSource/backups/<time>/.
  4. Writes the new layer PNGs to ArtSource/Characters/Officer/Rig/layers and rebuilds Player.psb with the SAME layer names, order and
     locked rects (ArtSource/Characters/Officer/Rig/layer_bounds.json), then asks the open Unity Editor to reimport it.
@@ -76,6 +78,34 @@ def parts_of(layers_dir):
     return {stem(l['name']): l for l in m['layers'] if l.get('file') and l['visible'] and l.get('bbox')}
 
 
+def order_xcf(cfg):
+    x = cfg.get('order_xcf')
+    return os.path.join(ROOT, x) if x else None
+
+
+def sync_order_from_xcf(cfg):
+    """parts_source.json "order_xcf": a GIMP file whose layer stack (top = front) sets the draw order. It wins when it was
+    saved after layer_order.json (so the Unity menu or a hand edit of the JSON still work until the XCF is saved again)."""
+    x = order_xcf(cfg)
+    if not x or not os.path.exists(x): return
+    of = os.path.join(ART, 'layer_order.json')
+    if os.path.exists(of) and os.path.getmtime(x) <= os.path.getmtime(of): return
+    sys.path.insert(0, TOOLS)
+    import xcf_read
+    doc = load(of)
+    names = [n[:-4] if n.lower().endswith('.png') else n for n in xcf_read.layer_order(x)]
+    if sorted(names) != sorted(doc['order']):
+        print('order XCF %s ignored: its layers differ from layer_order.json\n  only in the XCF: %s\n  missing from the XCF: %s'
+              % (P.rel(x), sorted(set(names) - set(doc['order'])), sorted(set(doc['order']) - set(names))))
+        return
+    if names != doc['order']:
+        doc['order'] = names
+        json.dump(doc, open(of, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('draw order taken from', P.rel(x))
+    else:
+        os.utime(of)  # same order: mark the XCF as read
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--source', choices=['parts', 'xcf', 'pngs'])
@@ -87,6 +117,7 @@ def main(argv=None):
     cfg_path = os.path.join(ART, 'parts_source.json')
     cfg = load(cfg_path) if os.path.exists(cfg_path) else {}
     source = a.source or cfg.get('source', 'xcf')
+    sync_order_from_xcf(cfg)
     order = load(os.path.join(ART, 'layer_order.json'))['order']
 
     staging = tempfile.mkdtemp(prefix='parts_', dir=ART)
@@ -104,9 +135,9 @@ def main(argv=None):
 
         new, old = parts_of(staging), parts_of(os.path.join(ART, 'layers'))
         if set(new) != set(order):
-            raise SystemExit('Part names differ from ArtSource/Characters/Officer/Rig/layer_order.json\n  new parts: %s\n  missing parts: %s\n'
+            raise SystemExit('Part names differ from %s\n  new parts: %s\n  missing parts: %s\n'
                              'Adding/renaming/removing a part needs a rig change (bone_layout.json + layer_order.json).'
-                             % (sorted(set(new) - set(order)), sorted(set(order) - set(new))))
+                             % (P.rel(os.path.join(ART, 'layer_order.json')), sorted(set(new) - set(order)), sorted(set(order) - set(new))))
 
         bounds_doc = load(os.path.join(ART, 'layer_bounds.json'))
         bounds = bounds_doc['bounds']
@@ -124,14 +155,23 @@ def main(argv=None):
             if nb[0] < lb[0] or nb[1] < lb[1] or nb[2] > lb[2] or nb[3] > lb[3]:
                 bounds[n] = [min(nb[0], lb[0]), min(nb[1], lb[1]), max(nb[2], lb[2]), max(nb[3], lb[3])]
                 grown.append((n, lb, bounds[n]))
+            elif ((A[..., 3] > 8) & (B[..., 3] <= 8)).any():
+                # painted where the part was empty (e.g. filling a hidden area): the rect is unchanged but the old mesh
+                # does not cover the new pixels, which would not show. Refit with no growth = rebuild the mesh.
+                grown.append((n, lb, lb))
 
+        # draw order: layers.json lists the layers in the order the PSB was last built with
+        old_order = [stem(l['name']) for l in load(os.path.join(ART, 'layers', 'layers.json'))['layers'] if l.get('file')]
+        reordered = old_order != order
         print('source:', source)
         print('changed parts:', ', '.join(('%s (NEW)' % c[0]) if c[1] < 0 else ('%s (%d px)' % c) for c in changed) if changed else 'none')
         removed = sorted(set(old) - set(order))
         if removed: print('removed parts:', ', '.join(removed))
+        if reordered: print('draw order changed (layer_order.json): front to back', ' > '.join(order))
         for n, lb, nb in grown:
-            print('RECT GROWN  %s %s -> %s : its mesh is rebuilt over the new area (weights from the nearest old vertex)' % (n, lb, nb))
-        if not changed and not removed:
+            if nb == lb: print('NEW AREA    %s : painted outside its old outline, its mesh is rebuilt (weights from the nearest old vertex)' % n)
+            else: print('RECT GROWN  %s %s -> %s : its mesh is rebuilt over the new area (weights from the nearest old vertex)' % (n, lb, nb))
+        if not changed and not removed and not reordered:
             print('Nothing to update.'); return
         if a.dry_run:
             print('dry run: nothing written'); return
@@ -160,7 +200,7 @@ def main(argv=None):
         if added:  # new sprites have no skinning yet: bind them to the bones listed in bone_layout.json
             layout = load(os.path.join(ART, 'bone_layout.json'))['parts']
             missing = [n for n in added if n not in layout]
-            if missing: raise SystemExit('add %s to "parts" in ArtSource/Characters/Officer/Rig/bone_layout.json first' % missing)
+            if missing: raise SystemExit('add %s to "parts" in %s first' % (missing, P.rel(os.path.join(ART, 'bone_layout.json'))))
             json.dump(dict(parts=[dict(name=n, bones=layout[n]) for n in added]),
                       open(os.path.join(ART, 'pending_skin.json'), 'w', encoding='utf-8'), indent=1)
 
@@ -168,8 +208,13 @@ def main(argv=None):
             print('Unity: skipped (--no-unity)')
         else:
             unity = shutil.which('unity')
+            # the script names the Officer's PSB and rig folder; point it at this character's
+            cs = open(os.path.join(ROOT, REIMPORT_CS), encoding='utf-8').read()
+            cs = cs.replace('Assets/Characters/Officer/Player.psb', P.psb_rel()).replace('"Characters", "Officer"', '"Characters", "%s"' % P.CHARACTER)
+            cs_file = os.path.join(staging, 'reimport.cs')
+            open(cs_file, 'w', encoding='utf-8').write(cs)
             r = subprocess.run([unity, 'command', 'script', 'eval', '--project-path', ROOT, '--timeout', '300',
-                                '--caller', 'plugin', '--skill', 'unity-cli', '--file', REIMPORT_CS],
+                                '--caller', 'plugin', '--skill', 'unity-cli', '--file', cs_file],
                                capture_output=True, text=True, encoding='utf-8', errors='replace') if unity else None
             if r is not None and 'reimported' in r.stdout:
                 print('Unity:', r.stdout.strip().strip('"').replace('\\n', '\n'))

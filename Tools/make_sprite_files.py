@@ -30,6 +30,9 @@ DST = {'Hand_Grip': (PP.sprites_dir(), _C + 'Hands/Hand_Grip.png'), 'Hand_Open':
        'Saber': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/Saber.png'), 'Slash': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/Slash.png'),
        'Pistol': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/Pistol.png'), 'Bolt': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/Bolt.png'),
        'MuzzleFlash': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/MuzzleFlash.png'),
+       'ThrustSmear': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/ThrustSmear.png'),
+       'ThrustLines': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/ThrustLines.png'),
+       'ExecSlash': (os.path.join(PP.WEAPONS, 'Sprites'), 'Assets/Weapons/ExecSlash.png'),
        'Dummy': (os.path.join(PP.PROPS, 'Sprites'), 'Assets/Props/Dummy.png')}
 HAND_CTX = {   # wrist->tip axis in the drawing (deg), forearm part for the REF sleeve, sabre for Hand_Grip
     'Hand_Grip': dict(axis=-10.3, forearm='12_arm_near_forearm.png', sabre=dict(offset=77.4, grip=(0.158, -0.019))),

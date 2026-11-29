@@ -1,4 +1,4 @@
-// Builds a DRAFT Unity 2D Animation bone rig on Assets/Characters/Officer/Player.psb:
+// Builds a DRAFT Unity 2D Animation bone rig on Assets/Characters/Officer/Player.psb (or another character's PSB, BuildDraftFor):
 //   character skeleton (SpriteBones) -> per-sprite bone subsets -> grid mesh -> distance-based weights.
 // Input: ArtSource/Characters/Officer/Rig/bone_layout.json (canvas pixels, y down) and ArtSource/Characters/Officer/Rig/layers/*.png + layers.json
 // (layer pixels extracted from the GIMP XCF). Re-running OVERWRITES skeleton/mesh/weights on the PSB,
@@ -32,6 +32,19 @@ public static class PlayerRigBuilder
     }
 
     static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
+    // Assets/Characters/<Name>/<file>.psb -> <project>/ArtSource/Characters/<Name>/Rig (bone_layout.json, layers/)
+    static string RigDir(string psbPath) =>
+        Path.Combine(ProjectRoot, "ArtSource", "Characters", Path.GetFileName(Path.GetDirectoryName(psbPath)), "Rig");
+
+    // Draft rig for another character's PSB (Assets/Characters/<character>/<character>.psb), e.g. an enemy.
+    // Same overwrite warning as BuildDraft. Its prefab is <character>.prefab next to the PSB, created once.
+    public static string BuildDraftFor(string character)
+    {
+        string psb = $"Assets/Characters/{character}/{character}.psb";
+        if (AssetImporter.GetAtPath(psb) == null) return "no PSB at " + psb;
+        BuildDraftAt(psb, true);
+        return "draft rig built on " + psb;
+    }
 
     [MenuItem("Tools/Player Rig/Build Draft Rig (overwrites skinning)")]
     public static void BuildDraft() => BuildDraftAt(PsbPath, true);
@@ -96,7 +109,7 @@ public static class PlayerRigBuilder
     // Hand-edited mesh topology (vertices/edges you placed yourself) is replaced.
     public static string RemeshPart(string psbPath, string spriteName)
     {
-        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers/layers.json")));
+        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(RigDir(psbPath), "layers", "layers.json")));
         var factory = new SpriteDataProviderFactories();
         factory.Init();
         var dp = factory.GetSpriteEditorDataProviderFromObject(AssetImporter.GetAtPath(psbPath));
@@ -110,7 +123,7 @@ public static class PlayerRigBuilder
 
         var layer = layersFile.layers.First(l => l.name == spriteName + ".png");
         var tex = new Texture2D(2, 2);
-        tex.LoadImage(File.ReadAllBytes(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers", layer.file)));
+        tex.LoadImage(File.ReadAllBytes(Path.Combine(RigDir(psbPath), "layers", layer.file)));
         BuildGridMesh(tex, layersFile.canvas[1], partPos, (int)rect.rect.width, (int)rect.rect.height, out var verts, out var indices, out var edges);
         UnityEngine.Object.DestroyImmediate(tex);
 
@@ -139,7 +152,7 @@ public static class PlayerRigBuilder
     public static string SkinNewParts(string psbPath, string jsonPath)
     {
         var list = JsonUtility.FromJson<NewPartList>(File.ReadAllText(jsonPath)).parts;
-        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers/layers.json")));
+        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(RigDir(psbPath), "layers", "layers.json")));
         int canvasH = layersFile.canvas[1];
         var factory = new SpriteDataProviderFactories();
         factory.Init();
@@ -196,7 +209,7 @@ public static class PlayerRigBuilder
 
             var layer = layersFile.layers.First(l => l.name == np.name + ".png");
             var tex = new Texture2D(2, 2);
-            tex.LoadImage(File.ReadAllBytes(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers", layer.file)));
+            tex.LoadImage(File.ReadAllBytes(Path.Combine(RigDir(psbPath), "layers", layer.file)));
             BuildGridMesh(tex, canvasH, partPos, (int)rect.rect.width, (int)rect.rect.height, out var verts, out var indices, out var edges);
             UnityEngine.Object.DestroyImmediate(tex);
 
@@ -316,7 +329,7 @@ public static class PlayerRigBuilder
     public static string AddToeBone(string psbPath, string bootSprite, string parentBone, string toeName,
         float headX, float headY, float tailX, float tailY, float ballX, float instepY, float blend)
     {
-        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers/layers.json")));
+        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(RigDir(psbPath), "layers", "layers.json")));
         var factory = new SpriteDataProviderFactories();
         factory.Init();
         var dp = factory.GetSpriteEditorDataProviderFromObject(AssetImporter.GetAtPath(psbPath));
@@ -369,7 +382,7 @@ public static class PlayerRigBuilder
 
         var layer = layersFile.layers.First(l => l.name == bootSprite + ".png");
         var tex = new Texture2D(2, 2);
-        tex.LoadImage(File.ReadAllBytes(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers", layer.file)));
+        tex.LoadImage(File.ReadAllBytes(Path.Combine(RigDir(psbPath), "layers", layer.file)));
         BuildGridMesh(tex, H, partPos, (int)rect.rect.width, (int)rect.rect.height, out var verts, out var indices, out var edges, 8);
         UnityEngine.Object.DestroyImmediate(tex);
         float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
@@ -484,7 +497,7 @@ public static class PlayerRigBuilder
     public static string AddAnkle(string psbPath, string bootSprite, string shinBone, string footName, string toeName,
         float ankleX, float ankleY, float creaseY, float ballX, float instepY, float blend)
     {
-        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers/layers.json")));
+        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(RigDir(psbPath), "layers", "layers.json")));
         var factory = new SpriteDataProviderFactories();
         factory.Init();
         var dp = factory.GetSpriteEditorDataProviderFromObject(AssetImporter.GetAtPath(psbPath));
@@ -577,7 +590,7 @@ public static class PlayerRigBuilder
 
         var layer = layersFile.layers.First(l => l.name == bootSprite + ".png");
         var tex = new Texture2D(2, 2);
-        tex.LoadImage(File.ReadAllBytes(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers", layer.file)));
+        tex.LoadImage(File.ReadAllBytes(Path.Combine(RigDir(psbPath), "layers", layer.file)));
         BuildGridMesh(tex, H, partPos, (int)rect.rect.width, (int)rect.rect.height, out var verts, out var indices, out var edges, 8);
         UnityEngine.Object.DestroyImmediate(tex);
         float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
@@ -627,8 +640,8 @@ public static class PlayerRigBuilder
 
     public static void BuildDraftAt(string psbPath, bool createPrefab)
     {
-        string layoutJson = File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/bone_layout.json"));
-        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers/layers.json")));
+        string layoutJson = File.ReadAllText(Path.Combine(RigDir(psbPath), "bone_layout.json"));
+        var layersFile = JsonUtility.FromJson<LayersFile>(File.ReadAllText(Path.Combine(RigDir(psbPath), "layers", "layers.json")));
         int canvasH = layersFile.canvas[1];
 
         // --- parse bones (JsonUtility can't read the dictionary, so parts are parsed by hand below)
@@ -699,7 +712,7 @@ public static class PlayerRigBuilder
             // --- mesh from layer alpha
             var layer = layersFile.layers.First(l => l.name == rect.name + ".png");
             var tex = new Texture2D(2, 2);
-            tex.LoadImage(File.ReadAllBytes(Path.Combine(ProjectRoot, "ArtSource/Characters/Officer/Rig/layers", layer.file)));
+            tex.LoadImage(File.ReadAllBytes(Path.Combine(RigDir(psbPath), "layers", layer.file)));
             BuildGridMesh(tex, canvasH, partPos, (int)rect.rect.width, (int)rect.rect.height,
                 out var verts, out var indices, out var edges);
             UnityEngine.Object.DestroyImmediate(tex);
@@ -720,7 +733,7 @@ public static class PlayerRigBuilder
         dp.Apply(); // writes importer state to Player.psb.meta
         AssetDatabase.ImportAsset(psbPath, ImportAssetOptions.ForceUpdate);
         Debug.Log("[PlayerRigBuilder] Draft rig applied\n" + string.Join("\n", report));
-        if (createPrefab) CreatePrefab();
+        if (createPrefab) CreatePrefab(psbPath);
     }
 
     [Serializable] class BoneList { public BoneDef[] bones; }
@@ -849,17 +862,18 @@ public static class PlayerRigBuilder
     }
 
     // Prefab that nests the PSB's generated rig (bones + Sprite Skins). Created once; never overwritten.
-    static void CreatePrefab()
+    static void CreatePrefab(string psbPath)
     {
-        if (File.Exists(Path.Combine(ProjectRoot, PrefabPath))) { Debug.Log("[PlayerRigBuilder] Player.prefab exists, left unchanged"); return; }
-        var src = AssetDatabase.LoadAssetAtPath<GameObject>(PsbPath);
-        var root = new GameObject("Player");
+        string prefabPath = psbPath == PsbPath ? PrefabPath : Path.ChangeExtension(psbPath, ".prefab").Replace('\\', '/');
+        if (File.Exists(Path.Combine(ProjectRoot, prefabPath))) { Debug.Log("[PlayerRigBuilder] " + prefabPath + " exists, left unchanged"); return; }
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(psbPath);
+        var root = new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
         var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
         model.name = "Model";
         model.transform.SetParent(root.transform, false);
         var anim = model.AddComponent<Animator>();
-        PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
         UnityEngine.Object.DestroyImmediate(root);
-        Debug.Log("[PlayerRigBuilder] Created " + PrefabPath);
+        Debug.Log("[PlayerRigBuilder] Created " + prefabPath);
     }
 }

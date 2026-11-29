@@ -158,8 +158,40 @@ def muzzle_flash():
     return dict(src=rel, alpha=np.ones((h, w), np.float32), pivot=(165, 520), ppu=(990 - 97) / 0.5, flags=['from_black'])
 
 
+def _tail_fade(h, w, x1):
+    # the NAI streaks run off the left edge of the canvas: fade them out from x=0 to x1 so the tail has no hard cut
+    return np.tile(np.clip(np.arange(w, dtype=np.float32) / x1, 0, 1) ** 1.5, (h, 1))
+
+
+# Android thrust effects, NAI V4.5 on black (effects are made with V4.5). Red family to match the red blades; built
+# after the GGST thrust references in ArtSource/References/android_enemy_reference.md.
+def thrust_smear():
+    # id fccb8f (seed 40701 batch): one tapered streak, pointed tip on the right. Hugs each blade during the thrust.
+    # Pivot at the point; 1.9 u long (about the blade, elbow to tip).
+    rel = 'Weapons/Source/thrust_smear_nai45_fccb8f.png'
+    h, w = load(rel).shape[:2]
+    return dict(src=rel, alpha=_tail_fade(h, w, 420), pivot=(1163, 380), ppu=1163 / 1.9, flags=['from_black'])
+
+
+def thrust_lines():
+    # id de526d (seed 40711 batch): two hairline streaks shooting right. Shoot out past the blade tips.
+    # Pivot at the heads (between the two lines); 2.2 u long.
+    rel = 'Weapons/Source/thrust_lines_nai45_de526d.png'
+    h, w = load(rel).shape[:2]
+    return dict(src=rel, alpha=_tail_fade(h, w, 520), pivot=(1163, 387), ppu=1163 / 2.2, flags=['from_black'])
+
+
+def exec_slash():
+    # NAI V4.5 (seed 40901 batch, id 9f6460): a red crescent, thin at the top and thick at the bottom front. It is the
+    # Android finisher's downswing (blades from straight up to down in front). Pivot at the arc's centre (fitted:
+    # 426, 494) = the shoulder; the band's middle radius (308 px) = 1.9 u.
+    rel = 'Weapons/Source/execslash_nai45_9f6460.png'
+    h, w = load(rel).shape[:2]
+    return dict(src=rel, alpha=np.ones((h, w), np.float32), pivot=(426, 494), ppu=308 / 1.9, flags=['from_black'])
+
+
 def all_masks():
     out = {n: hand(n) for n in HANDS}
     out['Saber'] = sabre(); out['Slash'] = slash(); out['Dummy'] = dummy()
-    out['Pistol'] = pistol(); out['Bolt'] = bolt(); out['MuzzleFlash'] = muzzle_flash()
+    out['Pistol'] = pistol(); out['Bolt'] = bolt(); out['MuzzleFlash'] = muzzle_flash(); out['ThrustSmear'] = thrust_smear(); out['ThrustLines'] = thrust_lines(); out['ExecSlash'] = exec_slash()
     return out

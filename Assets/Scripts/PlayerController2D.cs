@@ -90,6 +90,7 @@ public class PlayerController2D : MonoBehaviour
         slideVisual = GetComponent<SlideVisual>();
         combat = GetComponent<PlayerCombat>();
         if (model == null && anim != null) model = anim.transform;
+        PhysicsLayers.MakeActor(this);   // corpses and debris (Corpse layer) never touch the player
         // the drawn soles sit ~0.035 u above the rig's root: lower the art so the boots touch the ground
         if (model != null) model.localPosition += new Vector3(0f, visualOffsetY, 0f);
         rb.freezeRotation = true;
@@ -202,6 +203,7 @@ public class PlayerController2D : MonoBehaviour
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
+        UpdateMobCollision();
         grounded = CheckGround();
         if (grounded) { lastGrounded = Time.time; airDashesLeft = airDashes; airLungeUsed = false;if (rb.linearVelocity.y <= 0.01f) jumping = false; }
         var v = rb.linearVelocity;
@@ -311,6 +313,22 @@ public class PlayerController2D : MonoBehaviour
         col.size = standSize; col.offset = standOffset;
     }
 
+    // Mobs block him, but a dash or a slide goes through them (MobBodies). After passing he keeps ignoring a mob
+    // until they no longer overlap, so turning collision back on never shoves either of them out.
+    void UpdateMobCollision()
+    {
+        bool pass = mode == Mode.Dash || mode == Mode.Slide;
+        var mobs = MobBodies.All;
+        for (int i = mobs.Count - 1; i >= 0; --i)
+        {
+            var m = mobs[i];
+            if (m == null) { mobs.RemoveAt(i); continue; }
+            if (!m.enabled || !m.gameObject.activeInHierarchy) continue;
+            bool ignore = pass || Physics2D.Distance(col, m).distance < -0.03f;
+            if (Physics2D.GetIgnoreCollision(col, m) != ignore) Physics2D.IgnoreCollision(col, m, ignore);
+        }
+    }
+
     // is there something above the current collider, below `height` from the feet?
     bool CeilingBlocked(float height)
     {
@@ -319,7 +337,7 @@ public class PlayerController2D : MonoBehaviour
         if (h <= 0.001f) return false;
         var center = new Vector2(b.center.x, b.max.y + h / 2f + 0.02f);
         int n = Physics2D.OverlapBox(center, new Vector2(b.size.x * 0.9f, h), 0f, ContactFilter2D.noFilter, overlaps);
-        for (int i = 0; i < n; ++i) if (overlaps[i] != col && !overlaps[i].isTrigger) return true;
+        for (int i = 0; i < n; ++i) if (overlaps[i] != col && !overlaps[i].isTrigger && !PhysicsLayers.IsCorpse(overlaps[i])) return true;
         return false;
     }
 
@@ -330,7 +348,7 @@ public class PlayerController2D : MonoBehaviour
         var origin = new Vector2(b.center.x, b.min.y + 0.03f);
         int n = Physics2D.BoxCast(origin, size, 0f, Vector2.down, ContactFilter2D.noFilter, hits, 0.08f);
         for (int i = 0; i < n; ++i)
-            if (hits[i].collider != col && !hits[i].collider.isTrigger && hits[i].normal.y > 0.6f) return true;
+            if (hits[i].collider != col && !hits[i].collider.isTrigger && !PhysicsLayers.IsCorpse(hits[i].collider) && hits[i].normal.y > 0.6f) return true;
         return false;
     }
 }

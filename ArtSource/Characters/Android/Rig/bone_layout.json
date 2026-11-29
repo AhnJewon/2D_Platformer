@@ -1,0 +1,123 @@
+{
+ "_note": "Android enemy draft skeleton. Body parts are rigid (one bone, 100%): a jointed doll body has no soft deformation. Only the hair bends: back hair, bangs and the side lock each have a 2-bone chain from the head (mesh weights by distance); their roots are pinned by hair_crown (along the top of the skull, never animated) and, for the side lock, the head bone. Ball joints (elbow, knee, ankle) have their own short bone at the pivot, a child of the upper segment, so their rotation can be animated on its own. Canvas pixel coords (832x1216, y down), measured from the joint parts' centres. Each bone: head joint -> tail. Tune in the Skinning Editor.",
+ "bones": [
+  {"name": "root", "parent": null, "head": [ 440, 1210 ], "tail": [ 440, 1130 ]},
+  {"name": "hip", "parent": "root", "head": [ 492, 498 ], "tail": [ 497, 445 ]},
+  {"name": "waist", "parent": "hip", "head": [ 497, 445 ], "tail": [ 478, 345 ]},
+  {"name": "chest", "parent": "waist", "head": [ 478, 345 ], "tail": [ 440, 258 ]},
+  {"name": "neck", "parent": "chest", "head": [ 430, 256 ], "tail": [ 445, 224 ]},
+  {"name": "head", "parent": "neck", "head": [ 445, 224 ], "tail": [ 470, 90 ]},
+  {"name": "hair_crown", "parent": "head", "head": [ 330, 62 ], "tail": [ 482, 22 ]},
+  {"name": "hair_back_1", "parent": "head", "head": [ 380, 95 ], "tail": [ 362, 165 ]},
+  {"name": "hair_back_2", "parent": "hair_back_1", "head": [ 362, 165 ], "tail": [ 352, 232 ]},
+  {"name": "bangs_1", "parent": "head", "head": [ 488, 72 ], "tail": [ 490, 105 ]},
+  {"name": "bangs_2", "parent": "bangs_1", "head": [ 490, 105 ], "tail": [ 494, 137 ]},
+  {"name": "side_1", "parent": "head", "head": [ 512, 160 ], "tail": [ 512, 200 ]},
+  {"name": "side_2", "parent": "side_1", "head": [ 512, 200 ], "tail": [ 510, 245 ]},
+  {"name": "arm_front_upper", "parent": "chest", "head": [ 428, 284 ], "tail": [ 362, 426 ]},
+  {"name": "arm_front_lower", "parent": "arm_front_upper", "head": [ 362, 426 ], "tail": [ 300, 600 ]},
+  {"name": "elbow_front", "parent": "arm_front_upper", "head": [ 362, 426 ], "tail": [ 352, 454 ]},
+  {"name": "arm_rear_upper", "parent": "chest", "head": [ 512, 282 ], "tail": [ 543, 411 ]},
+  {"name": "arm_rear_lower", "parent": "arm_rear_upper", "head": [ 543, 411 ], "tail": [ 615, 610 ]},
+  {"name": "elbow_rear", "parent": "arm_rear_upper", "head": [ 543, 411 ], "tail": [ 553, 439 ]},
+  {"name": "leg_front_upper", "parent": "hip", "head": [ 470, 515 ], "tail": [ 413, 768 ]},
+  {"name": "leg_front_lower", "parent": "leg_front_upper", "head": [ 413, 768 ], "tail": [ 346, 1072 ]},
+  {"name": "knee_front", "parent": "leg_front_upper", "head": [ 413, 768 ], "tail": [ 407, 797 ]},
+  {"name": "foot_front", "parent": "leg_front_lower", "head": [ 346, 1072 ], "tail": [ 430, 1192 ]},
+  {"name": "ankle_front", "parent": "leg_front_lower", "head": [ 346, 1072 ], "tail": [ 363, 1097 ]},
+  {"name": "leg_rear_upper", "parent": "hip", "head": [ 525, 520 ], "tail": [ 498, 785 ]},
+  {"name": "leg_rear_lower", "parent": "leg_rear_upper", "head": [ 498, 785 ], "tail": [ 433, 1067 ]},
+  {"name": "knee_rear", "parent": "leg_rear_upper", "head": [ 498, 785 ], "tail": [ 491, 814 ]},
+  {"name": "foot_rear", "parent": "leg_rear_lower", "head": [ 433, 1067 ], "tail": [ 520, 1180 ]},
+  {"name": "ankle_rear", "parent": "leg_rear_lower", "head": [ 433, 1067 ], "tail": [ 451, 1091 ]}
+ ],
+ "parts": {
+  "front_arm_lower": [
+   "arm_front_lower"
+  ],
+  "front_elbow": [
+   "elbow_front"
+  ],
+  "front_arm_upper": [
+   "arm_front_upper"
+  ],
+  "bangs": [
+   "hair_crown",
+   "bangs_1",
+   "bangs_2"
+  ],
+  "eyes": [
+   "head"
+  ],
+  "sidelook_rear": [
+   "head",
+   "side_1",
+   "side_2"
+  ],
+  "face": [
+   "head"
+  ],
+  "back_hair": [
+   "hair_crown",
+   "hair_back_1",
+   "hair_back_2"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "front_ankle": [
+   "ankle_front"
+  ],
+  "front_knee": [
+   "knee_front"
+  ],
+  "front_foot": [
+   "foot_front"
+  ],
+  "front_leg_lower": [
+   "leg_front_lower"
+  ],
+  "pelvis_b": [
+   "hip"
+  ],
+  "pelvis": [
+   "hip"
+  ],
+  "front_leg_upper": [
+   "leg_front_upper"
+  ],
+  "torso_top": [
+   "chest"
+  ],
+  "torso_top_b": [
+   "chest"
+  ],
+  "torso_bottom": [
+   "waist"
+  ],
+  "rear_ankle": [
+   "ankle_rear"
+  ],
+  "rear_knee": [
+   "knee_rear"
+  ],
+  "rear_foot": [
+   "foot_rear"
+  ],
+  "rear_leg_lower": [
+   "leg_rear_lower"
+  ],
+  "rear_leg_upper": [
+   "leg_rear_upper"
+  ],
+  "rear_elbow": [
+   "elbow_rear"
+  ],
+  "rear_arm_upper": [
+   "arm_rear_upper"
+  ],
+  "rear_arm_lower": [
+   "arm_rear_lower"
+  ]
+ }
+}

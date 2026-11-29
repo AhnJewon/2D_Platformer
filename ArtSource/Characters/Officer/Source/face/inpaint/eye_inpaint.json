@@ -1,0 +1,10 @@
+{
+ "canvas_box": [
+  354,
+  91,
+  610,
+  347
+ ],
+ "scale": 4,
+ "note": "1024 crop of the rig face (canvas box x0,y0,x1,y1, scaled x4) for NAI web inpaint; the result goes back with the same box"
+}

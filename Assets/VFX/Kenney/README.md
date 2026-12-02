@@ -6,7 +6,7 @@ From Kenney's Particle Pack and Smoke Particles (www.kenney.nl), downloaded from
 
 Both are CC0: free for commercial use, credit optional. The licenses are next to this file.
 
-Only the textures used by the Android break-up effect (`Assets/Scripts/AndroidBreakFX.cs`) are copied here:
+Only the textures used by the Android break-up effect (`Assets/Scripts/Enemies/Android/AndroidBreakFX.cs`) are copied here:
 - `star_06`, `light_01`: the flash
 - `spark_05`–`07`: the electric arcs
 - `trace_01`: the spark streaks

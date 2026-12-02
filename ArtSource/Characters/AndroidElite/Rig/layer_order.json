@@ -1,0 +1,32 @@
+{
+ "_note": "Top-to-bottom draw order (front first). Names without .png.",
+ "order": [
+  "front_arm_lower",
+  "front_arm_upper",
+  "front_elbow",
+  "bangs",
+  "back_hair",
+  "eyes",
+  "face",
+  "front_leg_upper",
+  "front_foot",
+  "front_leg_lower",
+  "front_knee",
+  "front_ankle",
+  "torso_top",
+  "neck",
+  "sidelook_rear",
+  "pelvis",
+  "torso_bottom",
+  "pelvis_b",
+  "torso_top_b",
+  "rear_arm_lower",
+  "rear_arm_upper",
+  "rear_elbow",
+  "rear_leg_upper",
+  "rear_foot",
+  "rear_leg_lower",
+  "rear_knee",
+  "rear_ankle"
+ ]
+}

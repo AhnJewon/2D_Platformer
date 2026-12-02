@@ -13,8 +13,9 @@ public static class AndroidClips
     const string PrefabPath = "Assets/Characters/Android/Android.prefab";
     const string ClipDir = "Assets/Characters/Android/Animations";
 
-    // Attack timing (seconds). The AI uses the same numbers: hitbox on during [ThrustStart, HoldEnd].
-    public const float WindUpEnd = 0.36f, TelegraphEnd = 0.45f, ThrustEnd = 0.55f, HoldEnd = 0.67f, AttackLength = 1.07f;
+    // Attack timing (seconds): AndroidThrust, shared with the AI and the effects (hitbox on during [ThrustStart, HoldEnd])
+    const float WindUpEnd = AndroidThrust.TelegraphStart, TelegraphEnd = AndroidThrust.ThrustStart, ThrustEnd = AndroidThrust.ThrustEnd,
+                HoldEnd = AndroidThrust.HoldEnd, AttackLength = AndroidThrust.Length;
 
     // A key pose. Character faces +X; angles in degrees, +deg = counter-clockwise.
     //  dir:  absolute world direction of a bone (arms: the blade lies along the forearm bone).
@@ -72,6 +73,58 @@ public static class AndroidClips
             (0f, Rest()), (WindUpEnd, windUp), (TelegraphEnd, telegraph), (ThrustEnd, thrust), (HoldEnd, hold), (AttackLength, Rest())
         };
         return MakeClip("Android_Attack", keys);
+    }
+
+    // ---- Android Elite (palette swap, same rig): the dash slash ----
+    // User (2026-11-30): the start pose is the user's own Skinning Editor pose, copied from the Skinning Editor
+    // (ArtSource/References/android_elite_reference.md, "Start pose"): the far arm points out, the chest leans ~12 deg
+    // forward, the front knee is bent ~52 deg in a low ready stance. The rush is not posed: the rig is hidden and a red motion-blur streak (EliteDashFX) crosses in a
+    // straight line through the player; she reappears past him standing composed with both blades swept down
+    // behind, then settles into the idle.
+    const string EliteDir = "Assets/Characters/AndroidElite/Animations", ElitePrefab = "Assets/Characters/AndroidElite/AndroidElite.prefab";
+
+    // the user's pose: offsets from the bind pose (local degrees), read from the Skinning Editor copy (2026-11-30)
+    static Pose UserStart()
+    {
+        var p = new Pose();
+        p.rot["waist"] = -0.5f; p.rot["chest"] = -11.7f; p.rot["head"] = 4.2f;
+        p.rot["arm_front_upper"] = 25.8f; p.rot["arm_front_lower"] = 6.7f;
+        p.rot["arm_rear_upper"] = 71.4f; p.rot["arm_rear_lower"] = 8.3f;
+        p.rot["leg_front_upper"] = 31.9f; p.rot["leg_front_lower"] = -52.4f; p.rot["foot_front"] = -11.4f;
+        p.rot["leg_rear_upper"] = 2.4f; p.rot["leg_rear_lower"] = -11f; p.rot["foot_rear"] = 8.3f;
+        return p;
+    }
+
+    [MenuItem("Tools/Android/Generate Elite Dash Slash Clip (overwrites)")]
+    public static string GenerateEliteAttack()
+    {
+        var T = EliteDash.Times;
+        var start = UserStart();
+
+        // coil: held, the weight sinks a little onto the rear leg (the telegraph)
+        var coil = UserStart(); coil.bob = -0.03f; coil.shift = -0.03f;
+        coil.rot["chest"] = -14f; coil.rot["leg_rear_lower"] = -18f; coil.rot["leg_rear_upper"] = 6f;
+
+        // the rush itself is not posed (user, 2026-11-30): the rig is hidden and EliteDashFX draws a red motion-blur
+        // streak along the straight line through the player. She snaps from the coil to the landing pose.
+        // through: she reappears past him standing composed (idle legs), both blades swept down and behind her;
+        // the single-stroke ending, where the winner stands still past the opponent
+        var through = new Pose { shift = 0.03f };
+        through.dir["arm_rear_upper"] = -112f; through.dir["arm_rear_lower"] = -132f;
+        through.dir["arm_front_upper"] = -116f; through.dir["arm_front_lower"] = -140f;
+        through.rot["chest"] = 2f; through.rot["neck"] = 2f; through.rot["head"] = 5f;
+
+        // poise: risen into the idle stance, chest open and chin up; held, then the idle
+        var poise = new Pose { bob = 0.01f };
+        poise.rot["chest"] = 3f; poise.rot["neck"] = 2f; poise.rot["head"] = 4f;
+        poise.rot["arm_front_upper"] = -3f; poise.rot["arm_rear_upper"] = -3f;
+
+        var keys = new (float t, Pose p)[]
+        {
+            (0f, Rest()), (T.Guard, start), (T.Coil, coil), (T.DashStart, coil), (T.DashEnd, through),
+            (T.Poise, poise), (T.Length, Rest())
+        };
+        return MakeClip("AndroidElite_Attack", keys, clipDir: EliteDir, prefabPath: ElitePrefab);
     }
 
     // Idle: a machine at rest. 3 s loop; the chest rises on a slow inhale and settles on a faster exhale, the neck and
@@ -215,10 +268,10 @@ public static class AndroidClips
         return "Android placed at x -12.5 in " + scene.path;
     }
 
-    static string MakeClip(string name, (float t, Pose p)[] keys, bool loop = false)
+    static string MakeClip(string name, (float t, Pose p)[] keys, bool loop = false, string clipDir = ClipDir, string prefabPath = PrefabPath)
     {
-        Directory.CreateDirectory(ClipDir);
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        Directory.CreateDirectory(clipDir);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         try
         {
@@ -229,7 +282,7 @@ public static class AndroidClips
             var solved = keys.Select(k => Solve(go.transform, bones, rest, k.p)).ToList();
             foreach (var b in bones) { b.localRotation = rest[b].localRotation; b.localPosition = rest[b].localPosition; }
 
-            string path = $"{ClipDir}/{name}.anim";
+            string path = $"{clipDir}/{name}.anim";
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             bool isNew = clip == null;
             if (isNew) clip = new AnimationClip { name = name, frameRate = 60 };

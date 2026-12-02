@@ -1,6 +1,6 @@
 # Player hit reaction (hurt) references
 
-Code: `Assets/Scripts/PlayerHurt.cs` (IDamageable on the player) and `PlayerController2D.Knockback`.
+Code: `Assets/Scripts/Player/PlayerHurt.cs` (IDamageable on the player) and `PlayerController2D.Knockback`.
 Face: `ArtSource/Characters/Officer/Sprites/Eye_Hurt.xcf` → `Assets/Characters/Officer/Face/Eye_Hurt.png` (Tools/make_face_files.py, synced by
 update_sprites.py / watch_parts.py).
 

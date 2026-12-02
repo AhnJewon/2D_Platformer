@@ -123,7 +123,7 @@ What they do:
 ### Applied (2026-11-27)
 The user pointed out that the GGST blades are grey, so their effects are white; ours has red blades, so the effects
 are in the red family. Art is NAI V4.5 on black (`from_black`), in `Assets/Weapons/` (`ArtSource/Weapons/Sprites/*.xcf`).
-The component is `Assets/Scripts/AndroidAttackFX.cs`.
+The component is `Assets/Scripts/Enemies/Android/AndroidAttackFX.cs` (timing: `AndroidThrust.cs`).
 
 | Effect | Art | Timing |
 |---|---|---|
@@ -134,7 +134,7 @@ The component is `Assets/Scripts/AndroidAttackFX.cs`.
 The cone burst (0d7ff8) was dropped. A hit spark (63686d) was tried and dropped too: the user said it is not needed.
 
 ## Player death by the Android: finisher (user design, 2026-11-27)
-Code: `Assets/Scripts/AndroidExecution.cs` (the Android) and `Assets/Scripts/PlayerDeath.cs` (the player's body). A
+Code: `Assets/Scripts/Enemies/Android/AndroidExecution.cs` (the Android) and `Assets/Scripts/Death/PlayerDeath.cs` (the player's body). A
 thrust that would kill the player plays the finisher instead of the normal hit.
 
 Sequence:

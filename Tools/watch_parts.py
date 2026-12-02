@@ -11,6 +11,8 @@ Also watches ArtSource/Characters/Officer/Sprites (hand poses, sabre, slash, dum
 XCF runs Tools/update_sprites.py for that sprite only.
 The hand-made eye swap in the Officer's Rig/Parts (18_eye_main_without_pupil.xcf, 18_constricted_pupil.xcf) is not a rig
 part: saving it runs Tools/update_eye_swap.py instead.
+Palette swaps of the watched character (Tools/make_palette_swap.py, e.g. AndroidElite of the Android) follow it: they are
+rebuilt after each sync of the base, and when a touch-up file (ArtSource/Characters/<Swap>/Rig/Touchup/*.xcf) is saved.
 """
 import os, sys, time, traceback
 
@@ -50,6 +52,7 @@ if _opt('--log'):
 import update_parts
 import update_sprites
 import update_eye_swap
+import make_palette_swap
 
 SETTLE = 1.0   # seconds a file must stay unchanged before syncing (GIMP writes in several steps)
 POLL = 0.5
@@ -102,19 +105,38 @@ def main():
     if ox: print('watching', os.path.relpath(ox, ROOT), '(draw order: GIMP layer stack)', flush=True)
     if parts_on: print('watching', os.path.relpath(order_file, ROOT), '(draw order)', flush=True)
     def snap_parts(): return {**(snapshot(folder) if parts_on else {}), **order_stamp()}
+    swaps = [n for n, c in make_palette_swap.SWAPS.items() if c['base'] == update_parts.P.CHARACTER] if parts_on else []
+    tdirs = [make_palette_swap.touchup_dir(n) for n in swaps]
+    for n in swaps: print('palette swap %s follows; watching %s' % (n, os.path.relpath(make_palette_swap.touchup_dir(n), ROOT)), flush=True)
+    # a Touchup folder may not exist yet: it is picked up as soon as the first touch-up file is made
+    def snap_touch(): return {os.path.join(d, f): v for d in tdirs if os.path.isdir(d) for f, v in snapshot(d).items() if f.lower().endswith('.xcf')}
+    def run_swaps():
+        if not swaps: return
+        try:
+            make_palette_swap.main(swaps)
+        except (Exception, SystemExit):
+            traceback.print_exc()
+        sys.stdout.flush()
     last = snap_parts()
     last_s = snap_sets()
-    pending, pending_s, changed_at = set(), set(), 0.0
+    last_t = snap_touch()
+    pending, pending_s, pending_t, changed_at = set(), set(), set(), 0.0
     while True:
         time.sleep(POLL)
         now = snap_parts()
         now_s = snap_sets()
+        now_t = snap_touch()
         diff = {f for f in set(now) | set(last) if now.get(f) != last.get(f)}
         diff_s = {f for f in set(now_s) | set(last_s) if now_s.get(f) != last_s.get(f) and f.lower().endswith('.xcf')}
-        last, last_s = now, now_s
-        if diff or diff_s:
-            pending |= diff; pending_s |= diff_s; changed_at = time.time()
+        diff_t = {f for f in set(now_t) | set(last_t) if now_t.get(f) != last_t.get(f)}
+        last, last_s, last_t = now, now_s, now_t
+        if diff or diff_s or diff_t:
+            pending |= diff; pending_s |= diff_s; pending_t |= diff_t; changed_at = time.time()
             continue
+        if pending_t and not pending and time.time() - changed_at >= SETTLE:
+            print('\n[%s] touch-up changed: %s' % (time.strftime('%H:%M:%S'), ', '.join(sorted(os.path.basename(f) for f in pending_t))), flush=True)
+            pending_t = set()
+            run_swaps()
         if pending_s and time.time() - changed_at >= SETTLE:
             names = sorted(os.path.splitext(os.path.basename(f))[0] for f in pending_s)
             print('\n[%s] sprites changed: %s' % (time.strftime('%H:%M:%S'), ', '.join(names)), flush=True)
@@ -136,13 +158,15 @@ def main():
         if pending and time.time() - changed_at >= SETTLE:
             print('\n[%s] changed: %s' % (time.strftime('%H:%M:%S'), ', '.join(sorted(pending))), flush=True)
             pending = set()
+            ok = True
             try:
                 update_parts.main(['--source', 'parts'])
             except SystemExit as e:
-                if e.code not in (None, 0): print('update stopped:', e.code, flush=True)
+                if e.code not in (None, 0): print('update stopped:', e.code, flush=True); ok = False
             except Exception:
-                traceback.print_exc()
+                traceback.print_exc(); ok = False
             sys.stdout.flush()
+            if ok: pending_t = set(); run_swaps()   # the swaps follow the repainted base
 
 
 if __name__ == '__main__':

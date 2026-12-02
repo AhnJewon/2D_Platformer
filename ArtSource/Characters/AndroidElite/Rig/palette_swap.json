@@ -1,0 +1,5 @@
+{
+ "_note": "Made by Tools/make_palette_swap.py from Android: repaint the base, then run the script again.",
+ "base": "Android",
+ "recipe": "charcoal"
+}

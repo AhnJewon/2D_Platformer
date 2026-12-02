@@ -1,0 +1,359 @@
+{
+ "canvas": [
+  832,
+  1216
+ ],
+ "layers": [
+  {
+   "index": 0,
+   "name": "front_arm_lower.png",
+   "visible": true,
+   "group": false,
+   "file": "L00.png",
+   "bbox": [
+    0,
+    369,
+    418,
+    1088
+   ]
+  },
+  {
+   "index": 1,
+   "name": "front_arm_upper.png",
+   "visible": true,
+   "group": false,
+   "file": "L01.png",
+   "bbox": [
+    344,
+    257,
+    453,
+    423
+   ]
+  },
+  {
+   "index": 2,
+   "name": "front_elbow.png",
+   "visible": true,
+   "group": false,
+   "file": "L02.png",
+   "bbox": [
+    332,
+    393,
+    400,
+    465
+   ]
+  },
+  {
+   "index": 3,
+   "name": "bangs.png",
+   "visible": true,
+   "group": false,
+   "file": "L03.png",
+   "bbox": [
+    432,
+    11,
+    535,
+    137
+   ]
+  },
+  {
+   "index": 4,
+   "name": "back_hair.png",
+   "visible": true,
+   "group": false,
+   "file": "L04.png",
+   "bbox": [
+    297,
+    0,
+    469,
+    241
+   ]
+  },
+  {
+   "index": 5,
+   "name": "eyes.png",
+   "visible": true,
+   "group": false,
+   "file": "L05.png",
+   "bbox": [
+    437,
+    132,
+    517,
+    175
+   ]
+  },
+  {
+   "index": 6,
+   "name": "face.png",
+   "visible": true,
+   "group": false,
+   "file": "L06.png",
+   "bbox": [
+    316,
+    10,
+    519,
+    226
+   ]
+  },
+  {
+   "index": 7,
+   "name": "front_leg_upper.png",
+   "visible": true,
+   "group": false,
+   "file": "L07.png",
+   "bbox": [
+    398,
+    465,
+    531,
+    766
+   ]
+  },
+  {
+   "index": 8,
+   "name": "front_foot.png",
+   "visible": true,
+   "group": false,
+   "file": "L08.png",
+   "bbox": [
+    283,
+    1070,
+    454,
+    1215
+   ]
+  },
+  {
+   "index": 9,
+   "name": "front_leg_lower.png",
+   "visible": true,
+   "group": false,
+   "file": "L09.png",
+   "bbox": [
+    314,
+    779,
+    444,
+    1072
+   ]
+  },
+  {
+   "index": 10,
+   "name": "front_knee.png",
+   "visible": true,
+   "group": false,
+   "file": "L10.png",
+   "bbox": [
+    384,
+    717,
+    485,
+    838
+   ]
+  },
+  {
+   "index": 11,
+   "name": "front_ankle.png",
+   "visible": true,
+   "group": false,
+   "file": "L11.png",
+   "bbox": [
+    314,
+    1039,
+    386,
+    1099
+   ]
+  },
+  {
+   "index": 12,
+   "name": "torso_top.png",
+   "visible": true,
+   "group": false,
+   "file": "L12.png",
+   "bbox": [
+    371,
+    241,
+    542,
+    392
+   ]
+  },
+  {
+   "index": 13,
+   "name": "neck.png",
+   "visible": true,
+   "group": false,
+   "file": "L13.png",
+   "bbox": [
+    393,
+    179,
+    453,
+    278
+   ]
+  },
+  {
+   "index": 14,
+   "name": "sidelook_rear.png",
+   "visible": true,
+   "group": false,
+   "file": "L14.png",
+   "bbox": [
+    425,
+    113,
+    523,
+    246
+   ]
+  },
+  {
+   "index": 15,
+   "name": "pelvis.png",
+   "visible": true,
+   "group": false,
+   "file": "L15.png",
+   "bbox": [
+    407,
+    427,
+    564,
+    604
+   ]
+  },
+  {
+   "index": 16,
+   "name": "torso_bottom.png",
+   "visible": true,
+   "group": false,
+   "file": "L16.png",
+   "bbox": [
+    431,
+    321,
+    556,
+    525
+   ]
+  },
+  {
+   "index": 17,
+   "name": "pelvis_b.png",
+   "visible": true,
+   "group": false,
+   "file": "L17.png",
+   "bbox": [
+    494,
+    439,
+    565,
+    498
+   ]
+  },
+  {
+   "index": 18,
+   "name": "torso_top_b.png",
+   "visible": true,
+   "group": false,
+   "file": "L18.png",
+   "bbox": [
+    457,
+    337,
+    544,
+    394
+   ]
+  },
+  {
+   "index": 19,
+   "name": "rear_arm_lower.png",
+   "visible": true,
+   "group": false,
+   "file": "L19.png",
+   "bbox": [
+    503,
+    385,
+    832,
+    1035
+   ]
+  },
+  {
+   "index": 20,
+   "name": "rear_arm_upper.png",
+   "visible": true,
+   "group": false,
+   "file": "L20.png",
+   "bbox": [
+    435,
+    247,
+    552,
+    436
+   ]
+  },
+  {
+   "index": 21,
+   "name": "rear_elbow.png",
+   "visible": true,
+   "group": false,
+   "file": "L21.png",
+   "bbox": [
+    488,
+    392,
+    556,
+    456
+   ]
+  },
+  {
+   "index": 22,
+   "name": "rear_leg_upper.png",
+   "visible": true,
+   "group": false,
+   "file": "L22.png",
+   "bbox": [
+    433,
+    462,
+    574,
+    769
+   ]
+  },
+  {
+   "index": 23,
+   "name": "rear_foot.png",
+   "visible": true,
+   "group": false,
+   "file": "L23.png",
+   "bbox": [
+    370,
+    1062,
+    576,
+    1201
+   ]
+  },
+  {
+   "index": 24,
+   "name": "rear_leg_lower.png",
+   "visible": true,
+   "group": false,
+   "file": "L24.png",
+   "bbox": [
+    354,
+    784,
+    509,
+    1061
+   ]
+  },
+  {
+   "index": 25,
+   "name": "rear_knee.png",
+   "visible": true,
+   "group": false,
+   "file": "L25.png",
+   "bbox": [
+    423,
+    720,
+    521,
+    851
+   ]
+  },
+  {
+   "index": 26,
+   "name": "rear_ankle.png",
+   "visible": true,
+   "group": false,
+   "file": "L26.png",
+   "bbox": [
+    399,
+    1034,
+    472,
+    1093
+   ]
+  }
+ ]
+}

@@ -34,6 +34,9 @@ environment variables:
 - **Start / Restart / Stop**, the state of each watcher and its log (logs are in `Library/ArtSync/`).
 
 The selection is saved per project. After changing it, press Restart.
+With **Watch new folders automatically** on (the default), a new character (`Characters/<Name>/Rig/Parts` with
+`Rig/parts_source.json`) or sprite set (a `Sprites/` folder with `sprites.json`) is ticked within a few seconds, and is
+watched at once if the watchers are running. A folder you untick stays unticked.
 To run a watcher by hand instead: `uv run --no-project --with numpy --with pillow --with scipy python Tools/watch_parts.py
 --character <Name>` (options: `--no-parts`, `--no-sprites`, `--sets a,b`, `--log <file>`).
 
@@ -51,3 +54,14 @@ Draw order (top = front) lives in `Rig/layer_order.json`. It can also be set fro
 `Rig/parts_source.json`, the Android's is `Assets/Characters/Android/Android.xcf`) or from Unity (Order in Layer in the
 prefab, then Tools > Player Rig > Save Draw Order To layer_order.json). Whichever was saved last wins.
 After that, repaint parts in `Rig/Parts` like the player's: tick the character in Tools > Art Sync.
+
+## Palette swaps
+
+A recoloured copy of a character that shares its rig: `Tools/make_palette_swap.py <Swap>` (listed in `SWAPS` there).
+`AndroidElite` is the Android in charcoal black, with the red blades and eyes kept. The script writes
+`Characters/<Swap>/Rig/layers` and `Assets/Characters/<Swap>/<Swap>.psb`, with the base's bones and weights. The first time
+only, it also writes `<Swap>.prefab`. The base's Art Sync watcher rebuilds the swap after every sync of the base.
+Don't paint the swap's layers by hand: every rebuild overwrites them. Paint hand fixes in a touch-up file instead:
+`Tools/make_palette_swap.py AndroidElite --touchup <part>` makes `Characters/<Swap>/Rig/Touchup/<part>.xcf`, an empty
+`paint` layer over the recoloured part. What you paint there is laid over the part on every rebuild, only inside the
+part's outline. Saving it syncs to Unity like a rig part (watched by the base character's watcher in Art Sync).

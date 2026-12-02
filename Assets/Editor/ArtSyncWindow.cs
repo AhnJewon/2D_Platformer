@@ -5,6 +5,9 @@
 //     - Characters: whose Rig/Parts to watch (one watcher per character, each with its own CHARACTER)
 //     - Sprite sets: which Sprites/ folders to watch (hands, faces, weapons and effects, props)
 //     - Start with Unity: start the watchers when the Editor opens; they always stop when the Editor quits
+//     - Watch new folders: a character (Rig/Parts + parts_source.json) or sprite set (Sprites/sprites.json) that appears
+//       in ArtSource is ticked and, while the watchers run, watched at once (checked every 3 s). Only folders never seen
+//       before are added, so one you untick stays unticked.
 //     - Start / Stop / Restart, the state of each watcher and its log
 //
 // The watchers are separate processes (uv + Python). Their ids are kept in Library/ArtSync/state.json, so a script
@@ -34,10 +37,12 @@ public static class ArtSync
         EditorApplication.quitting += StopAll;
         // after the Editor opens (not after every recompile: running watchers are found again from the state file)
         EditorApplication.delayCall += () => { if (AutoStart && !Running().Any()) Start(); };
+        EditorApplication.update += ScanTick;
     }
 
     // ---- settings (EditorPrefs, per project) ----
     public static bool AutoStart { get => EditorPrefs.GetBool(Key("auto"), false); set => EditorPrefs.SetBool(Key("auto"), value); }
+    public static bool AutoAdd { get => EditorPrefs.GetBool(Key("autoadd"), true); set => EditorPrefs.SetBool(Key("autoadd"), value); }
     public static HashSet<string> Characters
     {
         get => new HashSet<string>(EditorPrefs.GetString(Key("chars"), "Officer").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
@@ -58,7 +63,7 @@ public static class ArtSync
     {
         var dir = Path.Combine(Root, "ArtSource", "Characters");
         if (!Directory.Exists(dir)) return new List<string>();
-        return Directory.GetDirectories(dir).Where(d => Directory.Exists(Path.Combine(d, "Rig", "Parts")))
+        return Directory.GetDirectories(dir).Where(d => Directory.Exists(Path.Combine(d, "Rig", "Parts")) && File.Exists(Path.Combine(d, "Rig", "parts_source.json")))
                         .Select(Path.GetFileName).OrderBy(n => n).ToList();
     }
 
@@ -93,33 +98,53 @@ public static class ArtSync
     public static List<Proc> Running() => Load().procs.Where(Alive).ToList();
     public static List<Proc> All() => Load().procs;
 
+    static string Uv => FindOnPath("uv.exe") ?? FindOnPath("uv");
+
+    static void Launch(State state, string uv, string name, string args)
+    {
+        string log = Path.Combine(StateDir, name + ".log");
+        Directory.CreateDirectory(StateDir);
+        File.WriteAllText(log, $"[{DateTime.Now:HH:mm:ss}] starting {name}\n");
+        var psi = new ProcessStartInfo(uv, "run --no-project --with numpy --with pillow --with scipy python Tools/watch_parts.py " + args +
+                                           " --log \"" + log + "\"")
+        { WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true };
+        psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+        psi.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
+        try
+        {
+            var p = Process.Start(psi);
+            state.procs.Add(new Proc { name = name, pid = p.Id, log = log });
+        }
+        catch (Exception e) { File.AppendAllText(log, "could not start: " + e.Message + "\n"); }
+    }
+
+    static void LaunchCharacter(State state, string uv, string c) => Launch(state, uv, c, "--character " + c + " --no-sprites");
+    static void LaunchSprites(State state, string uv)
+    {
+        var sets = Sets.Where(s => AllSets().Contains(s)).ToList();
+        if (sets.Count > 0) Launch(state, uv, "Sprites", "--no-parts --sets \"" + string.Join(",", sets) + "\"");
+    }
+
+    static void Stop(Proc p)
+    {
+        if (!Alive(p)) return;
+        try   // uv starts Python as a child: end the whole tree
+        {
+            var k = Process.Start(new ProcessStartInfo("taskkill", "/PID " + p.pid + " /T /F") { UseShellExecute = false, CreateNoWindow = true });
+            k?.WaitForExit(3000);
+        }
+        catch (Exception e) { Debug.LogWarning("[ArtSync] could not stop " + p.name + ": " + e.Message); }
+    }
+
     public static string Start()
     {
         StopAll();
-        string uv = FindOnPath("uv.exe") ?? FindOnPath("uv");
+        string uv = Uv;
         if (uv == null) return "uv was not found on PATH (install uv, or add it to PATH)";
         var state = new State();
-        void Launch(string name, string args)
-        {
-            string log = Path.Combine(StateDir, name + ".log");
-            Directory.CreateDirectory(StateDir);
-            File.WriteAllText(log, $"[{DateTime.Now:HH:mm:ss}] starting {name}\n");
-            var psi = new ProcessStartInfo(uv, "run --no-project --with numpy --with pillow --with scipy python Tools/watch_parts.py " + args +
-                                               " --log \"" + log + "\"")
-            { WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true };
-            psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
-            psi.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
-            try
-            {
-                var p = Process.Start(psi);
-                state.procs.Add(new Proc { name = name, pid = p.Id, log = log });
-            }
-            catch (Exception e) { File.AppendAllText(log, "could not start: " + e.Message + "\n"); }
-        }
-        var chars = Characters.Where(c => AllCharacters().Contains(c)).ToList();
-        foreach (var c in chars) Launch(c, "--character " + c + " --no-sprites");
-        var sets = Sets.Where(s => AllSets().Contains(s)).ToList();
-        if (sets.Count > 0) Launch("Sprites", "--no-parts --sets \"" + string.Join(",", sets) + "\"");
+        RememberKnown();
+        foreach (var c in Characters.Where(c => AllCharacters().Contains(c))) LaunchCharacter(state, uv, c);
+        LaunchSprites(state, uv);
         Save(state);
         string msg = state.procs.Count == 0 ? "nothing selected to watch" : "watching: " + string.Join(", ", state.procs.Select(p => p.name));
         Debug.Log("[ArtSync] " + msg);
@@ -128,17 +153,49 @@ public static class ArtSync
 
     public static void StopAll()
     {
-        foreach (var p in Load().procs)
-        {
-            if (!Alive(p)) continue;
-            try   // uv starts Python as a child: end the whole tree
-            {
-                var k = Process.Start(new ProcessStartInfo("taskkill", "/PID " + p.pid + " /T /F") { UseShellExecute = false, CreateNoWindow = true });
-                k?.WaitForExit(3000);
-            }
-            catch (Exception e) { Debug.LogWarning("[ArtSync] could not stop " + p.name + ": " + e.Message); }
-        }
+        foreach (var p in Load().procs) Stop(p);
         if (File.Exists(StateFile)) File.Delete(StateFile);
+    }
+
+    // ---- new folders ----
+    // every character and set seen so far; one not in here is new: ticked once, after that the user's choice
+    static HashSet<string> Known
+    {
+        get => new HashSet<string>(EditorPrefs.GetString(Key("known"), "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+        set => EditorPrefs.SetString(Key("known"), string.Join("|", value));
+    }
+    static void RememberKnown()
+    {
+        var k = Known; k.UnionWith(AllCharacters().Select(c => "char:" + c)); k.UnionWith(AllSets().Select(s => "set:" + s)); Known = k;
+    }
+
+    // every 3 s: a new character or sprite set is ticked, and watched at once if the watchers are running
+    static double nextScan;
+    static void ScanTick()
+    {
+        if (EditorApplication.timeSinceStartup < nextScan) return;
+        nextScan = EditorApplication.timeSinceStartup + 3.0;
+        if (!AutoAdd) return;
+        if (!EditorPrefs.HasKey(Key("known"))) { RememberKnown(); return; }   // first run: what is there now is not "new"
+        var known = Known;
+        var newChars = AllCharacters().Where(c => !known.Contains("char:" + c)).ToList();
+        var newSets = AllSets().Where(s => !known.Contains("set:" + s)).ToList();
+        if (newChars.Count == 0 && newSets.Count == 0) return;
+        if (newChars.Count > 0) { var c = Characters; c.UnionWith(newChars); Characters = c; }
+        if (newSets.Count > 0) { var st = Sets; st.UnionWith(newSets); Sets = st; }
+        RememberKnown();
+        Debug.Log("[ArtSync] new folder: " + string.Join(", ", newChars.Concat(newSets)));
+        var state = Load();
+        if (!state.procs.Any(Alive)) return;   // not running: watched from the next Start
+        string uv = Uv;
+        if (uv == null) return;
+        foreach (var c in newChars) LaunchCharacter(state, uv, c);
+        if (newSets.Count > 0)
+        {
+            foreach (var p in state.procs.Where(p => p.name == "Sprites").ToList()) { Stop(p); state.procs.Remove(p); }
+            LaunchSprites(state, uv);
+        }
+        Save(state);
     }
 
     public static string Tail(string file, int lines)
@@ -216,6 +273,7 @@ public class ArtSyncWindow : EditorWindow
 
         EditorGUILayout.Space();
         ArtSync.AutoStart = EditorGUILayout.ToggleLeft("Start with Unity (stops when Unity quits)", ArtSync.AutoStart);
+        ArtSync.AutoAdd = EditorGUILayout.ToggleLeft("Watch new folders automatically", ArtSync.AutoAdd);
 
         EditorGUILayout.BeginHorizontal();
         bool running = ArtSync.Running().Count > 0;

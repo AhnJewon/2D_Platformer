@@ -1,6 +1,6 @@
 # Mouse-aim melee and backpedal references
 
-Code: `Assets/Scripts/PlayerCombat.cs`, `PlayerController2D.cs` (facing, backpedal speed) and `PlayerDraftClips.MakeBackpedalClip`.
+Code: `Assets/Scripts/Player/PlayerCombat.cs`, `PlayerController2D.cs` (facing, backpedal speed) and `PlayerDraftClips.MakeBackpedalClip`.
 
 ## Attack style (Dungreed-like mouse aim)
 - Dungreed is a mouse-aimed side-scroller with "swords to sniper rifles"

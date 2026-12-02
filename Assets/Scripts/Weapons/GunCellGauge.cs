@@ -82,7 +82,7 @@ public class GunCellGauge : MonoBehaviour
                                             new[] { new GradientAlphaKey(0.7f, 0), new GradientAlphaKey(0f, 1) });
         col.color = gr;
         var rend = go.GetComponent<ParticleSystemRenderer>();
-        rend.material = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoftDot(32) };
+        rend.material = FxKit.NewDefault(FxKit.SoftDot(32, squared: false));
         rend.sortingOrder = target.sortingOrder + 1;
     }
 
@@ -132,19 +132,5 @@ public class GunCellGauge : MonoBehaviour
     {
         if (sr != null && sr.sprite == live) sr.sprite = restore;
         if (smoke != null && smoke.isEmitting) smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-    }
-
-    static Texture2D SoftDot(int n)
-    {
-        var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        var p = new Color[n * n];
-        for (int y = 0; y < n; ++y)
-            for (int x = 0; x < n; ++x)
-            {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
-                p[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(1f - d));
-            }
-        t.SetPixels(p); t.Apply();
-        return t;
     }
 }

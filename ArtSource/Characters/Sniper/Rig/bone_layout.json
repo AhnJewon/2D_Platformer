@@ -420,10 +420,10 @@
   "eyes": [
    "head"
   ],
-  "head": [
+  "head_base": [
    "head"
   ],
-  "neck": [
+  "neck_base": [
    "neck"
   ],
   "side_lock": [

@@ -18,5 +18,5 @@ elbows bent and hanging down (`SniperRig`). The target-shooting back bend is not
   and stops moving as he fires. Shinobi III, Hydra: the aim locks on, then fires; it needs line of sight.
   (both described at https://tvtropes.org/pmwiki/pmwiki.php/Main/CrosshairAware)
 
-Used (`SniperShot`): 0-0.8 s a thin laser follows the player; at 0.8 s the line freezes, the visor flashes and the laser
+Used (`SniperShot`): 0-0.8 s a thin laser follows the player (his waist, so that a jump clears a level line); at 0.8 s the line freezes, the visor flashes and the laser
 turns bright; at 1.2 s one bolt flies exactly along it; then 0.75 s of recovery. She shoots only with a clear line.

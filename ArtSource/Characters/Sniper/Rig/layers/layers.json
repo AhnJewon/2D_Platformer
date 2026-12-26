@@ -97,7 +97,7 @@
   },
   {
    "index": 7,
-   "name": "head.png",
+   "name": "head_base.png",
    "visible": true,
    "group": false,
    "file": "L07.png",
@@ -175,7 +175,7 @@
   },
   {
    "index": 13,
-   "name": "neck.png",
+   "name": "neck_base.png",
    "visible": true,
    "group": false,
    "file": "L13.png",

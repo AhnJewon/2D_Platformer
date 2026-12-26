@@ -65,6 +65,7 @@ public partial class AndroidEnemy
         var joints = new System.Collections.Generic.List<Vector2>();
         foreach (var n in new[] { "arm_front_upper", "arm_rear_upper", "neck", "leg_front_upper", "leg_rear_upper" })
         { var b = Bone(n); if (Attached(b)) joints.Add(b.position); }
+        if (rifle != null) DropRifle();
         // children first, so each piece carries only its own part of the body
         foreach (var n in new[] { "head", "arm_front_lower", "arm_rear_lower", "arm_front_upper", "arm_rear_upper",
                                   "leg_front_lower", "leg_rear_lower", "leg_front_upper", "leg_rear_upper", "chest", "hip" })

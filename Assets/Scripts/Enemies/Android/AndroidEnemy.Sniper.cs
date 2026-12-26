@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // The Sniper's part of the AI: keep a distance, then the straight shot (SniperShot timing). The aim follows the player
-// until Lock and is frozen after it, and the bolt flies exactly where the laser showed, so stepping, jumping or dashing
-// off the line after the flash always dodges it. A hit before Fire cancels the shot (TakeHit).
+// until Lock and is frozen after it, and the bolt flies exactly where the laser showed: after the flash he jumps over the
+// line, or dashes or slides through the bolt. Walking gets him off a steep line only. A hit before Fire cancels the shot (TakeHit).
 public partial class AndroidEnemy
 {
     SniperRig rifle;
@@ -14,13 +14,26 @@ public partial class AndroidEnemy
         if (rifle != null) rifle.Build(model);
     }
 
-    Vector2 AimPoint => (Vector2)player.position + Vector2.up * 1.5f;   // his chest
+    Vector2 AimPoint => (Vector2)player.position + Vector2.up * 1.1f;   // his waist: low enough that a jump (1.4) clears a level line
 
     // nothing solid between the rifle and him (another mob in the way holds her fire; debris does not)
     bool ClearShot()
     {
         Vector2 from = rifle.Shoulder, d = AimPoint - from;
         return !Hit(from, d.normalized, d.magnitude);
+    }
+
+    // breaking apart: the rifle falls as a piece of its own (on the chest's piece it would stick through the floor)
+    void DropRifle()
+    {
+        var r = rifle.Rifle;
+        if (r == null) return;
+        Vector2 along = rifle.Barrel;
+        var piece = BodyCut.Piece("Debris_Rifle", r.position, along, new Vector2(0.16f, rifle.muzzle.x), rifle.muzzle.x * 0.5f, 0.6f);
+        r.SetParent(piece.transform, true);
+        BodyCut.Settle(piece, new Vector2(facing * Random.Range(0.5f, 1.5f), Random.Range(3f, 4.5f)), Random.Range(-200f, 200f));
+        s_Debris.Add(piece.GetComponent<Collider2D>());
+        pieces.Add(piece);
     }
 
     float SniperMove(float dist)

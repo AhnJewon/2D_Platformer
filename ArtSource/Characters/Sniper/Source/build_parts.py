@@ -47,8 +47,8 @@ Z['front_arm_lower']=M([(354,526),(366,540),(384,540),(398,531),(404,541),(426,5
 Z['front_elbow']=M([(359,500),(372,486),(384,490),(392,502),(422,496),(425,515),(422,542),(400,542),(395,532),(378,542),(360,535)])
 Z['front_hand']=M([(353,674),(372,668),(386,686),(398,674),(409,682),(409,702),(417,745),(417,787),(400,788),(396,765),(396,745),(388,742),(387,790),(396,815),(390,825),(360,802),(343,775),(335,748),(346,700)])
 Z['side_lock']=M([(476,121),(463,150),(457,200),(457,260),(460,331),(475,337),(490,340),(499,356),(503,350),(496,300),(493,260),(492,205),(496,160),(509,124)])
-Z['head']=M([(400,128),(425,110),(460,104),(520,106),(575,130),(596,180),(596,246),(578,246),(568,241),(553,266),(546,280),(528,294),(515,304),(488,294),(488,262),(460,264),(430,268),(415,258),(395,240),(374,205),(376,185),(384,162),(392,145)])|M([(393,292),(393,262),(432,258),(428,268),(405,278),(402,292)])
-Z['neck']=M([(426,262),(462,262),(462,284),(426,284)])
+Z['head_base']=M([(400,128),(425,110),(460,104),(520,106),(575,130),(596,180),(596,246),(578,246),(568,241),(553,266),(546,280),(528,294),(515,304),(488,294),(488,262),(460,264),(430,268),(415,258),(395,240),(374,205),(376,185),(384,162),(392,145)])|M([(393,292),(393,262),(432,258),(428,268),(405,278),(402,292)])
+Z['neck_base']=M([(426,262),(462,262),(462,284),(426,284)])
 Z['far_lock']=M([(562,236),(572,240),(572,374),(558,374),(536,352),(527,350),(526,284),(545,278)])
 Z['ponytail']=M([(0,80),(360,82),(388,100),(404,126),(390,158),(380,178),(355,220),(353,330),(350,480),(338,600),(330,860),(0,860)])
 Z['front_leg_upper']=M([(396,630),(412,640),(425,651),(455,650),(470,617),(497,622),(500,645),(518,655),(516,700),(502,770),(474,830),(465,842),(465,872),(456,864),(453,848),(440,838),(410,879),(405,862),(395,850),(375,857),(368,845),(381,818),(384,780),(396,700)])
@@ -75,7 +75,7 @@ un=A&~taken&~fararm
 print('uncovered',un.sum())
 _,(iy,ix)=ndimage.distance_transform_edt(lab<0,return_indices=True)
 for i,n in enumerate(order): own[n]|=un&(lab[iy,ix]==i)
-PAD={'torso_bottom':40,'neck':14,'torso_top':10}
+PAD={'torso_bottom':40,'neck_base':14,'torso_top':10}
 out={}
 for n in order:
     p=PAD.get(n,5);m=own[n]|(ndimage.binary_dilation(own[n],iterations=p)&Z[n]&A)
@@ -94,7 +94,7 @@ im=b.copy();im[...,3]=np.where(vis,b[...,3],0);out['eyes']=im
 # head under the side lock
 hd=Image.new('RGBA',(832,H));d=ImageDraw.Draw(hd)
 d.polygon([(476,121),(509,124),(496,160),(497,212),(455,212),(457,160)],fill=(246,247,250,255));d.rectangle([462,210,497,250],fill=(150,22,14,255));d.polygon([(455,250),(497,250),(497,290),(462,262)],fill=(214,219,224,255))
-hd.alpha_composite(Image.fromarray(out['head']));out['head']=np.array(hd)
+hd.alpha_composite(Image.fromarray(out['head_base']));out['head_base']=np.array(hd)
 # thigh behind the hand and forearm: filled with the thigh's own shade and outline
 t=Image.fromarray(out['front_leg_upper']);S=4
 f=Image.new('RGBA',(832*S,H*S));d=ImageDraw.Draw(f)
@@ -110,7 +110,8 @@ def shade(im):
 DX,DY=135,4
 for s in ('arm_upper','elbow','arm_lower','hand'):
     o=np.zeros_like(b);src=shade(out['front_'+s]);o[DY:,DX:]=src[:-DY,:-DX];out['rear_'+s]=o
-ORDER=['front_hand','front_arm_lower','front_arm_upper','front_elbow','side_lock','front_antenna','eyes','head','front_leg_upper','front_foot','front_leg_lower','front_knee','front_ankle','neck','torso_top','far_lock','pelvis','torso_bottom','rear_hand','rear_arm_lower','rear_arm_upper','rear_elbow','rear_leg_upper','rear_foot','rear_leg_lower','rear_knee','rear_ankle','ponytail','rear_antenna']
+# part names must differ from bone names: Unity renames a bone that shares one (head -> head_1)
+ORDER=['front_hand','front_arm_lower','front_arm_upper','front_elbow','side_lock','front_antenna','eyes','head_base','front_leg_upper','front_foot','front_leg_lower','front_knee','front_ankle','neck_base','torso_top','far_lock','pelvis','torso_bottom','rear_hand','rear_arm_lower','rear_arm_upper','rear_elbow','rear_leg_upper','rear_foot','rear_leg_lower','rear_knee','rear_ankle','ponytail','rear_antenna']
 assert set(ORDER)==set(out),set(ORDER)^set(out)
 # rifle: the upper of the two drawn, scaled to the concept's length
 q=np.array(Image.open(os.path.join(ROOT,'ArtSource/Weapons/Source/sniper_rifle_naiv5_preset_seed70212.png')).convert('RGBA'));yy,xx=np.mgrid[:q.shape[0],:q.shape[1]]
@@ -136,7 +137,7 @@ B=[('root',None,(448,1306),(448,1226)),('hip','root',(500,600),(505,540)),('wais
 ('arm_rear_upper','chest',(540,364),(528,519)),('arm_rear_lower','arm_rear_upper',(528,519),(516,692)),('elbow_rear','arm_rear_upper',(528,519),(526,547)),('hand_rear','arm_rear_lower',(516,692),(505,774))]
 for s,h,k,a,t in (('front',(440,605),(388,876),(368,1160),(455,1290)),('rear',(560,610),(485,890),(492,1148),(575,1280))):
     B+=[('leg_%s_upper'%s,'hip',h,k),('leg_%s_lower'%s,'leg_%s_upper'%s,k,a),('knee_'+s,'leg_%s_upper'%s,k,(k[0]-3,k[1]+28)),('foot_'+s,'leg_%s_lower'%s,a,t),('ankle_'+s,'leg_%s_lower'%s,a,(a[0]+16,a[1]+25))]
-parts={'front_antenna':['antenna_front'],'rear_antenna':['antenna_rear'],'eyes':['head'],'head':['head'],'neck':['neck'],'side_lock':['side_1','side_2'],'far_lock':['far_1','far_2'],
+parts={'front_antenna':['antenna_front'],'rear_antenna':['antenna_rear'],'eyes':['head'],'head_base':['head'],'neck_base':['neck'],'side_lock':['side_1','side_2'],'far_lock':['far_1','far_2'],
  'ponytail':['ponytail_1','ponytail_2','ponytail_3','ponytail_4'],'torso_top':['chest'],'torso_bottom':['waist'],'pelvis':['hip']}
 for s in('front','rear'):
     for a,b_ in(('arm_upper','arm_%s_upper'),('arm_lower','arm_%s_lower'),('elbow','elbow_%s'),('hand','hand_%s'),('leg_upper','leg_%s_upper'),('leg_lower','leg_%s_lower'),('knee','knee_%s'),('ankle','ankle_%s'),('foot','foot_%s')):

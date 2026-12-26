@@ -21,7 +21,7 @@ public class SniperRig : MonoBehaviour
     public float lowAngle = -38f, maxAngle = 50f;
     public float gripHand = -38f, supportHand = 18f;     // hand directions relative to the barrel
     [Header("Kick")]
-    public float kickBack = 0.14f, kickAngle = 9f;
+    public float kickBack = 0.14f, kickAngle = 6f;
     [Header("Laser")]
     public Color aimColor = new Color(1f, 0.1f, 0.12f, 0.45f), lockColor = new Color(1f, 0.35f, 0.3f, 0.95f);
     public float aimWidth = 0.02f, lockWidth = 0.05f;
@@ -40,6 +40,7 @@ public class SniperRig : MonoBehaviour
     float lastX;
 
     public Vector2 Shoulder => chest != null ? (Vector2)chest.TransformPoint(buttAimLocal) : (Vector2)transform.position + Vector2.up * 1.9f;
+    public Transform Rifle => rifle;
     public Vector2 Muzzle => rifle.TransformPoint(muzzle);
     public Vector2 Barrel => ((Vector2)rifle.TransformVector(Vector3.right)).normalized;
 
@@ -113,7 +114,8 @@ public class SniperRig : MonoBehaviour
         if (flashSprite != null)
         {
             var f = new GameObject("MuzzleFlash");
-            f.transform.SetPositionAndRotation(new Vector3(at.x, at.y, -0.03f), Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg));
+            f.transform.SetParent(rifle, false);   // stays on the muzzle through the kick
+            f.transform.localPosition = rifle.InverseTransformPoint(at) + new Vector3(0f, 0f, -0.02f);
             var sr = f.AddComponent<SpriteRenderer>(); sr.sprite = flashSprite; sr.sortingOrder = 46;
             f.AddComponent<FlashFade>().Init(0.08f, 1f, 1.5f);
         }
@@ -179,7 +181,7 @@ public class SniperRig : MonoBehaviour
         lastX = transform.position.x;
         foreach (var s in sways)
         {
-            if (s.bone == null) continue;
+            if (s.bone == null || !s.bone.IsChildOf(model)) continue;   // went with a lost head
             float want = s.amount * 0.4f * Mathf.Sin(Time.time * 1.7f - s.phase) - Mathf.Clamp(v, -4f, 4f) * s.lag * 0.35f;
             s.vel += ((want - s.value) * 60f - s.vel * 7f) * dt;
             s.value = Mathf.Clamp(s.value + s.vel * dt, -30f, 30f);

@@ -55,7 +55,7 @@ public static partial class AndroidClips
     {
         Pose Aim(float lean)
         {
-            var p = new Pose { shift = -0.02f };
+            var p = new Pose { shift = -0.02f, bob = -0.045f };   // bob: the far boot, drawn higher, carries the wide stance
             p.rot["waist"] = -2f; p.rot["chest"] = -6f + lean; p.rot["neck"] = 2f; p.rot["head"] = -4f - 0.5f * lean;
             p.rot["leg_front_upper"] = -6f; p.rot["leg_front_lower"] = -4f;
             p.rot["leg_rear_upper"] = 10f; p.rot["leg_rear_lower"] = -10f;

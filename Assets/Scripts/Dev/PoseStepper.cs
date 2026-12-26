@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Shows the rig "on twos": the finished pose (Animator + PlayerCombat + HandPoses) is held and only refreshed `fps`
+// times a second, like hand-drawn frames. Only the bones, the weapon and the hand drawings are held; the root keeps
+// moving every frame, so movement, physics and input stay smooth. A new state (run -> jump, a new attack) refreshes
+// at once, so a move never starts late.
+// The live pose is put back before the Animator runs, so nothing else sees the held one.
+[DefaultExecutionOrder(-20)]   // LateUpdate after PlayerCombat (-50) and HandPoses (-40), before DashFX (0) and Sprite Skin (10)
+public class PoseStepper : MonoBehaviour
+{
+    public float fps = 12f;
+
+    struct Pose { public Vector3 pos; public Quaternion rot; public Vector3 scale; }
+    readonly List<Transform> parts = new List<Transform>();
+    readonly List<SpriteRenderer> sprites = new List<SpriteRenderer>();
+    Pose[] live, held;
+    (bool on, Sprite sprite)[] liveSprites, heldSprites;
+    Animator anim; PlayerCombat combat; SlideVisual slide;
+    bool showingHeld;
+    float nextPose;
+    int lastState;
+
+    void Start()   // after every Awake: the weapon and hand objects exist now
+    {
+        anim = GetComponentInChildren<Animator>();
+        combat = GetComponent<PlayerCombat>();
+        slide = GetComponent<SlideVisual>();
+        foreach (var t in anim.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == anim.transform || t == transform || t.name == "SlideSprite") continue;   // the slide art has its own 12 fps loop
+            parts.Add(t);
+            var sr = t.GetComponent<SpriteRenderer>(); if (sr != null) sprites.Add(sr);
+        }
+        live = new Pose[parts.Count]; held = new Pose[parts.Count];
+        liveSprites = new (bool, Sprite)[sprites.Count]; heldSprites = new (bool, Sprite)[sprites.Count];
+    }
+
+    void Update() { if (showingHeld) { Write(live, liveSprites); showingHeld = false; } }
+
+    void LateUpdate()
+    {
+        if (fps <= 0f) return;
+        int state = State();
+        if (state != lastState || Time.time >= nextPose)
+        {
+            // stay on the beat; a new state starts a new beat
+            nextPose = state != lastState || Time.time > nextPose + 1f / fps ? Time.time + 1f / fps : nextPose + 1f / fps;
+            lastState = state;
+            Read(held, heldSprites);
+            return;     // the live pose is the one to show
+        }
+        Read(live, liveSprites);
+        Write(held, heldSprites);
+        showingHeld = true;
+    }
+
+    int State()
+    {
+        var s = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+        int h = s.fullPathHash;
+        if (combat != null) h = h * 31 + combat.SwingCount;
+        if (anim.IsInTransition(0)) h = ~h;     // refresh again when the blend is done: its first frame is still the old pose
+        return h * 2 + (slide != null && slide.IsShowing ? 1 : 0);
+    }
+
+    void Read(Pose[] to, (bool, Sprite)[] spr)
+    {
+        for (int i = 0; i < parts.Count; ++i)
+            to[i] = new Pose { pos = parts[i].localPosition, rot = parts[i].localRotation, scale = parts[i].localScale };
+        for (int i = 0; i < sprites.Count; ++i) spr[i] = (sprites[i].enabled, sprites[i].sprite);
+    }
+
+    void Write(Pose[] from, (bool on, Sprite sprite)[] spr)
+    {
+        for (int i = 0; i < parts.Count; ++i)
+        {
+            parts[i].SetLocalPositionAndRotation(from[i].pos, from[i].rot);
+            parts[i].localScale = from[i].scale;
+        }
+        for (int i = 0; i < sprites.Count; ++i) { sprites[i].enabled = spr[i].on; if (sprites[i].sprite != spr[i].sprite) sprites[i].sprite = spr[i].sprite; }
+    }
+}

@@ -29,8 +29,8 @@ public class FilterCompareStage : MonoBehaviour
     public PoseStepper stepper;
 
     [Tooltip("pixel grid, pixels per world unit (she is about 2.9 units tall)")]
-    public int[] pixelSteps = { 24, 32, 48, 64 };
-    public int pixelStep = 2;
+    public int[] pixelSteps = { 48, 64 };     // chosen: 48 (she is 139 pixels tall); 64 (186) kept as the finer option
+    public int pixelStep = 0;
     public float[] fpsSteps = { 8f, 12f, 15f, 24f };
     public int fpsStep = 1;
     [Tooltip("12 for idle and walking, 15 for the rest (PoseStepper); off = fpsSteps for every move")]

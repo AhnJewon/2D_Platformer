@@ -8182,8 +8182,8 @@ MonoBehaviour:
     cam: {fileID: 499350605}
     pixel: 1
   stepper: {fileID: 1454824143}
-  pixelSteps: 18000000200000003000000040000000
-  pixelStep: 2
+  pixelSteps: 3000000040000000
+  pixelStep: 0
   fpsSteps:
   - 8
   - 12

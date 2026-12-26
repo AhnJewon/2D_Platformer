@@ -3,10 +3,13 @@ using UnityEngine;
 // A fast straight bolt. Each frame it raycasts the distance it is about to travel, so it cannot tunnel through thin
 // targets. Hits an IDamageable (damage + knockback, impact flash) or stops on any solid collider; triggers that are
 // not damageable and the shooter's own colliders are ignored. Dies after `range`.
+// Enemy bolts (`enemyShot`): fly past other mobs, debris and a player who is dashing, sliding or invincible.
 public class Projectile : MonoBehaviour
 {
     Vector2 dir; float speed, damage, knock, left;
     GameObject owner; Sprite impact;
+    public bool enemyShot;
+    public System.Func<PlayerHurt, bool> onPlayer;   // an enemy's finisher: true = it takes over, no normal hit
     static readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
     public static Projectile Spawn(Sprite sprite, Sprite impactSprite, Vector2 pos, Vector2 dir, float speed, float damage,
@@ -35,13 +38,20 @@ public class Projectile : MonoBehaviour
             if (owner != null && (h.collider.attachedRigidbody != null && h.collider.attachedRigidbody.gameObject == owner || h.collider.transform.IsChildOf(owner.transform))) continue;
             bool damageable = h.collider.GetComponentInParent<IDamageable>() != null;
             if (h.collider.isTrigger && !damageable) continue;
+            if (enemyShot)
+            {
+                var victim = h.collider.GetComponentInParent<PlayerHurt>();
+                if (victim != null ? victim.Untouchable || victim.health <= 0f : h.collider.GetComponentInParent<AndroidEnemy>() != null || PhysicsLayers.IsCorpse(h.collider)) continue;
+            }
             if (best == null || h.distance < best.Value.distance) best = h;
         }
         if (best.HasValue)
         {
             var h = best.Value;
             var target = h.collider.GetComponentInParent<IDamageable>();
-            if (target != null) target.TakeHit(damage, dir * knock, h.point);
+            var hitPlayer = enemyShot ? h.collider.GetComponentInParent<PlayerHurt>() : null;
+            if (hitPlayer != null && onPlayer != null && onPlayer(hitPlayer)) { }
+            else if (target != null) target.TakeHit(damage, dir * knock, h.point);
             Impact(h.point);
             Destroy(gameObject);
             return;

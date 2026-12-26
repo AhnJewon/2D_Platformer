@@ -8,7 +8,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-public static class AndroidClips
+public static partial class AndroidClips   // the Sniper's clips and prefab: SniperSetup.cs
 {
     const string PrefabPath = "Assets/Characters/Android/Android.prefab";
     const string ClipDir = "Assets/Characters/Android/Animations";
@@ -130,7 +130,8 @@ public static class AndroidClips
     // Idle: a machine at rest. 3 s loop; the chest rises on a slow inhale and settles on a faster exhale, the neck and
     // head follow a little later, the arms hang and lag behind the chest (reference note: Idle).
     [MenuItem("Tools/Android/Generate Idle Clip (overwrites)")]
-    public static string GenerateIdle()
+    public static string GenerateIdle() => Idle("Android_Idle", ClipDir, PrefabPath);
+    static string Idle(string name, string clipDir, string prefabPath)
     {
         const float T = 3f;
         float Breath(float p) => p < 0.45f ? Mathf.SmoothStep(0f, 1f, p / 0.45f) : Mathf.SmoothStep(1f, 0f, (p - 0.45f) / 0.55f);
@@ -144,7 +145,7 @@ public static class AndroidClips
             k.rot["arm_front_upper"] = -1.2f * lag; k.rot["arm_rear_upper"] = -1.2f * lag;
             keys.Add((p * T, k));
         }
-        return MakeClip("Android_Idle", keys.ToArray(), loop: true);
+        return MakeClip(name, keys.ToArray(), true, clipDir, prefabPath);
     }
 
     // Walk: a poised high-heel walk (user, 2026-11-27: narrow steps, "도도하게"), 1.0 s per cycle, in place (the AI
@@ -155,7 +156,8 @@ public static class AndroidClips
     // ArtSource/References/android_enemy_reference.md. The solver keeps the lower foot on the floor (the bob).
     public const float WalkCycle = 1.0f;
     [MenuItem("Tools/Android/Generate Walk Clip (overwrites)")]
-    public static string GenerateWalk()
+    public static string GenerateWalk() => Walk("Android_Walk", ClipDir, PrefabPath);
+    static string Walk(string name, string clipDir, string prefabPath)
     {
         float[] hipK = { 0f, 26f, .12f, 20f, .3f, 6f, .5f, -12f, .6f, -8f, .75f, 14f, .9f, 28f };
         float[] kneeK = { 0f, 3f, .12f, 15f, .3f, 7f, .48f, 6f, .6f, 38f, .72f, 60f, .85f, 28f, .95f, 6f };
@@ -187,7 +189,7 @@ public static class AndroidClips
             k.rot["chest"] = 2f - 1.5f * Mathf.Sin(p * Mathf.PI * 4f); k.rot["neck_1"] = 2f; k.rot["head"] = 3f;   // upright, chin up
             keys.Add((p * WalkCycle, k));
         }
-        return MakeClip("Android_Walk", keys.ToArray(), loop: true);
+        return MakeClip(name, keys.ToArray(), true, clipDir, prefabPath);
     }
 
     // ground speed (u/s) at which the walk's planted foot does not slide, measured from the bind pose
@@ -211,15 +213,11 @@ public static class AndroidClips
     // GetComponent returns a "fake null" Unity object, so ?? would not add the component
     static T Need<T>(GameObject g) where T : Component { var c = g.GetComponent<T>(); return c != null ? c : g.AddComponent<T>(); }
 
-    // Animator controller (Idle / Walk / Attack) on the prefab's Model, plus the enemy components on the prefab root.
-    [MenuItem("Tools/Android/Set Up Enemy Prefab (controller, AI, physics)")]
-    public static string SetUpEnemy()
+    // Idle / Walk / Attack, driven by Speed, WalkRate and the Attack trigger. Replaces the controller at `path`.
+    static UnityEditor.Animations.AnimatorController MakeController(string path, AnimationClip idle, AnimationClip walk, AnimationClip attack)
     {
-        var idle = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Idle.anim");
-        var walk = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Walk.anim");
-        var attack = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Attack.anim");
-        AssetDatabase.DeleteAsset(ControllerPath);
-        var ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+        AssetDatabase.DeleteAsset(path);
+        var ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(path);
         ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
         ctrl.AddParameter("WalkRate", AnimatorControllerParameterType.Float);
         ctrl.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
@@ -233,6 +231,17 @@ public static class AndroidClips
         t = sm.AddAnyStateTransition(sAtk); t.hasExitTime = false; t.duration = 0.06f; t.canTransitionToSelf = false;
         t.AddCondition(UnityEditor.Animations.AnimatorConditionMode.If, 0f, "Attack");
         t = sAtk.AddTransition(sIdle); t.hasExitTime = true; t.exitTime = 1f; t.duration = 0.1f;
+        return ctrl;
+    }
+
+    // Animator controller (Idle / Walk / Attack) on the prefab's Model, plus the enemy components on the prefab root.
+    [MenuItem("Tools/Android/Set Up Enemy Prefab (controller, AI, physics)")]
+    public static string SetUpEnemy()
+    {
+        var idle = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Idle.anim");
+        var walk = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Walk.anim");
+        var attack = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{ClipDir}/Android_Attack.anim");
+        var ctrl = MakeController(ControllerPath, idle, walk, attack);
 
         var root = PrefabUtility.LoadPrefabContents(PrefabPath);
         try

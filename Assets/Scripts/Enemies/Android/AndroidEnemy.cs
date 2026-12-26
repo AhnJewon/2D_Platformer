@@ -11,12 +11,15 @@ using UnityEngine;
 //           the player (EliteDash timing, AndroidClips.GenerateEliteAttack) to dashOvershoot past him, cutting once, and
 //           stands poised there: the punish window. During the rush she is a red motion blur (EliteDashFX); a killing
 //           rush plays EliteExecution instead.
+//   Sniper (sniper on: the Sniper): keeps her distance, aims with a laser sight, locks the line and fires one fast
+//           straight bolt along it (AndroidEnemy.Sniper.cs, SniperShot timing, SniperRig holds the rifle).
 //   Finisher: a thrust that would kill the player plays AndroidExecution instead (impale, lift, cut in two).
 //   Damage: with dismemberAt of its health left (20 %) the head or one arm (random) breaks off and falls as a physics piece;
 //           the rest keeps fighting. At 0 it breaks apart (AndroidBreakFX: flash, electric arcs, small pops, smoke) and
 //           every body part flies off as dark debris. For testing a fresh copy comes back at the spawn point.
 // Animator (Model): Speed, WalkRate (walk clip playback rate = speed / foot speed), Attack (trigger).
 // Files: this one (senses, moving, the thrust, taking hits), AndroidEnemy.DashSlash.cs (the elite's rush),
+// AndroidEnemy.Sniper.cs (the straight shot),
 // AndroidEnemy.Breakage.cs (lost limbs, breaking apart, debris).
 [RequireComponent(typeof(Rigidbody2D))]
 public partial class AndroidEnemy : MonoBehaviour, IDamageable
@@ -45,6 +48,12 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
     public float dashOvershoot = 3.2f;    // ends this far past the player (well behind him: the single-stroke ending)
     public float dashMin = 2.5f, dashMax = 7.5f;
     public float dashDamage = 22f;
+
+    [Header("Straight shot (sniper)")]
+    public bool sniper;
+    public float shootRange = 10f;        // walks closer until the player is this near
+    public float retreatRange = 4f;       // backs away when he is nearer than this
+    public float shotDamage = 18f, shotKnockback = 3f, shotSpeed = 30f, shotReach = 22f;
 
     [Header("Telegraph")]
     [Tooltip("when the blade tips flash in the regular thrust (s into the attack); the thrust lands at AndroidThrust.ThrustStart")]
@@ -89,6 +98,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         anim = GetComponentInChildren<Animator>();
         model = anim != null ? anim.transform : transform;
         fx = GetComponent<AndroidAttackFX>();
+        if (sniper) SetUpSniper();   // makes the rifle: before the renderers are listed
         renderers = model.GetComponentsInChildren<SpriteRenderer>(true);
         frontBone = Bone("arm_front_lower"); rearBone = Bone("arm_rear_lower");
         spawn = transform.position;
@@ -106,7 +116,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
     public float Facing => facing;
     // AndroidGlint: seconds into the current attack (-1 when not attacking), when the tips flash, and where they are
     public float AttackTime => state == State.Attack ? stateTime : -1f;
-    public float GlintAt => dashSlash ? EliteDash.Times.Glint : glintTime;
+    public float GlintAt => sniper ? SniperShot.Lock : dashSlash ? EliteDash.Times.Glint : glintTime;
     // PoseStepper: shows a new pose at once when this changes, so the telegraph, the strike and its end are never late
     public int PosePhase
     {
@@ -114,6 +124,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         {
             float t = AttackTime;
             if (t < 0f) return 0;
+            if (sniper) return t < SniperShot.Lock ? 1 : t < SniperShot.Fire ? 2 : t < SniperShot.RecoilEnd ? 3 : 4;
             if (dashSlash) { var T = EliteDash.Times; return t < T.Guard ? 1 : t < T.Coil ? 2 : t < T.DashStart ? 3 : t < T.DashEnd - 0.02f ? 4 : 5; }
             return t < AndroidThrust.TelegraphStart ? 1 : t < AndroidThrust.ThrustStart ? 2 : t < AndroidThrust.ThrustEnd ? 3 : t < AndroidThrust.HoldEnd ? 4 : 5;
         }
@@ -175,7 +186,8 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         {
             float speed = state == State.Attack || state == State.Dead || state == State.Execute ? 0f : Mathf.Abs(rb.linearVelocity.x);
             anim.SetFloat("Speed", speed);
-            anim.SetFloat("WalkRate", Mathf.Max(0.5f, speed / walkFootSpeed));
+            bool backward = sniper && rb.linearVelocity.x * facing < -0.05f;   // the Sniper backs away: the walk in reverse
+            anim.SetFloat("WalkRate", Mathf.Max(0.5f, speed / walkFootSpeed) * (backward ? -1f : 1f));
         }
         var s = model.localScale; s.x = Mathf.Abs(s.x) * facing; model.localScale = s;
         if (state != State.Dead)
@@ -261,6 +273,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         if (!PlayerInSight(loseRange)) { Enter(State.Patrol); return 0f; }
         float dx = player.position.x - transform.position.x;
         if (Mathf.Abs(dx) > 0.05f) facing = Mathf.Sign(dx);
+        if (sniper) return SniperMove(Mathf.Abs(dx));
         if (Mathf.Abs(dx) <= (dashSlash ? dashRange : attackRange))
         {
             if (Time.time >= cooldownUntil) StartAttack();
@@ -275,6 +288,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
     {
         Enter(State.Attack);
         attackHit = false;
+        shotFired = false;
         // the dash slash drives its clip itself (DashAttack: anim.Play on the attack clock). A trigger set here was never
         // used by a transition, stayed pending and replayed the whole clip (a second wind-up) once the attack ended
         if (anim != null && !dashSlash) anim.SetTrigger("Attack");
@@ -291,6 +305,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
     float Attack()
     {
         if (dashSlash) return DashAttack();
+        if (sniper) return SniperAttack();
         float t = stateTime, dt = Time.fixedDeltaTime;
         // the lunge: the clip stays in place, the body slides forward along the same curve the effect uses
         float vx = facing * (AndroidThrust.LungeOffset(t) - AndroidThrust.LungeOffset(t - dt)) / dt;
@@ -341,7 +356,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         if (health <= 0f) { Die(); return; }
         if (!dismembered && health <= maxHealth * dismemberAt) Dismember(dir);
         // committed once the blades drive forward; earlier the hit cancels the attack
-        bool committed = state == State.Attack && stateTime >= (dashSlash ? EliteDash.Times.DashStart : AndroidThrust.ThrustStart);
+        bool committed = state == State.Attack && stateTime >= (sniper ? SniperShot.Fire : dashSlash ? EliteDash.Times.DashStart : AndroidThrust.ThrustStart);
         if (committed) return;
         if (state == State.Attack) CancelAttack();
         float sx = Mathf.Abs(dir.x) > 0.01f ? Mathf.Sign(dir.x) : Mathf.Sign(transform.position.x - point.x);

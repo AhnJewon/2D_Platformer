@@ -34,6 +34,14 @@ public static class FilterCompareBuilder
         Debug.Log("[FilterCompareBuilder] Built " + ScenePath);
     }
 
+    [MenuItem("Tools/Player Rig/Play Filter Compare Scene")]
+    public static void Play()
+    {
+        if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        EditorSceneManager.OpenScene(ScenePath);
+        EditorApplication.EnterPlaymode();
+    }
+
     static FilterCompareStage.Lane MakeLane(string title, int index, bool pixel, PlayerController2D original)
     {
         var lane = new GameObject("Lane_" + (index + 1)).transform;

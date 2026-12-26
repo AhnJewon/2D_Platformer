@@ -1,4 +1,4 @@
-// Art Sync: runs the art watcher (Tools/watch_parts.py) from inside Unity, so GIMP saves reach the game without a
+// Art Sync: runs the art watcher (Tools/watch_parts.py) from inside Unity, so GIMP (.xcf) and PSD saves reach the game without a
 // terminal, environment variables or typing commands.
 //
 //   Tools > Art Sync opens the window:
@@ -241,7 +241,7 @@ public class ArtSyncWindow : EditorWindow
     void OnGUI()
     {
         scroll = EditorGUILayout.BeginScrollView(scroll);
-        EditorGUILayout.LabelField("Watch GIMP saves and push them into Unity", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Watch GIMP (.xcf) and PSD saves and push them into Unity", EditorStyles.boldLabel);
 
         // what is running now
         var procs = ArtSync.All();

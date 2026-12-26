@@ -1,0 +1,507 @@
+{
+ "_note": "Sniper draft skeleton (832x1312, y down; the head joint -> tail). Same bone names as the Android, plus hands, antennas, a 4-bone ponytail and 2-bone locks. Tune in the Skinning Editor.",
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "head": [
+    448,
+    1306
+   ],
+   "tail": [
+    448,
+    1226
+   ]
+  },
+  {
+   "name": "hip",
+   "parent": "root",
+   "head": [
+    500,
+    600
+   ],
+   "tail": [
+    505,
+    540
+   ]
+  },
+  {
+   "name": "waist",
+   "parent": "hip",
+   "head": [
+    505,
+    540
+   ],
+   "tail": [
+    500,
+    470
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "waist",
+   "head": [
+    500,
+    470
+   ],
+   "tail": [
+    465,
+    335
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "head": [
+    445,
+    290
+   ],
+   "tail": [
+    445,
+    264
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "head": [
+    445,
+    264
+   ],
+   "tail": [
+    470,
+    115
+   ]
+  },
+  {
+   "name": "antenna_front",
+   "parent": "head",
+   "head": [
+    433,
+    226
+   ],
+   "tail": [
+    352,
+    20
+   ]
+  },
+  {
+   "name": "antenna_rear",
+   "parent": "head",
+   "head": [
+    446,
+    125
+   ],
+   "tail": [
+    400,
+    20
+   ]
+  },
+  {
+   "name": "ponytail_1",
+   "parent": "head",
+   "head": [
+    388,
+    150
+   ],
+   "tail": [
+    345,
+    215
+   ]
+  },
+  {
+   "name": "ponytail_2",
+   "parent": "ponytail_1",
+   "head": [
+    345,
+    215
+   ],
+   "tail": [
+    290,
+    360
+   ]
+  },
+  {
+   "name": "ponytail_3",
+   "parent": "ponytail_2",
+   "head": [
+    290,
+    360
+   ],
+   "tail": [
+    230,
+    540
+   ]
+  },
+  {
+   "name": "ponytail_4",
+   "parent": "ponytail_3",
+   "head": [
+    230,
+    540
+   ],
+   "tail": [
+    185,
+    790
+   ]
+  },
+  {
+   "name": "side_1",
+   "parent": "head",
+   "head": [
+    478,
+    125
+   ],
+   "tail": [
+    475,
+    240
+   ]
+  },
+  {
+   "name": "side_2",
+   "parent": "side_1",
+   "head": [
+    475,
+    240
+   ],
+   "tail": [
+    486,
+    335
+   ]
+  },
+  {
+   "name": "far_1",
+   "parent": "head",
+   "head": [
+    552,
+    240
+   ],
+   "tail": [
+    552,
+    300
+   ]
+  },
+  {
+   "name": "far_2",
+   "parent": "far_1",
+   "head": [
+    552,
+    300
+   ],
+   "tail": [
+    555,
+    368
+   ]
+  },
+  {
+   "name": "arm_front_upper",
+   "parent": "chest",
+   "head": [
+    405,
+    360
+   ],
+   "tail": [
+    393,
+    515
+   ]
+  },
+  {
+   "name": "arm_front_lower",
+   "parent": "arm_front_upper",
+   "head": [
+    393,
+    515
+   ],
+   "tail": [
+    381,
+    688
+   ]
+  },
+  {
+   "name": "elbow_front",
+   "parent": "arm_front_upper",
+   "head": [
+    393,
+    515
+   ],
+   "tail": [
+    391,
+    543
+   ]
+  },
+  {
+   "name": "hand_front",
+   "parent": "arm_front_lower",
+   "head": [
+    381,
+    688
+   ],
+   "tail": [
+    370,
+    770
+   ]
+  },
+  {
+   "name": "arm_rear_upper",
+   "parent": "chest",
+   "head": [
+    540,
+    364
+   ],
+   "tail": [
+    528,
+    519
+   ]
+  },
+  {
+   "name": "arm_rear_lower",
+   "parent": "arm_rear_upper",
+   "head": [
+    528,
+    519
+   ],
+   "tail": [
+    516,
+    692
+   ]
+  },
+  {
+   "name": "elbow_rear",
+   "parent": "arm_rear_upper",
+   "head": [
+    528,
+    519
+   ],
+   "tail": [
+    526,
+    547
+   ]
+  },
+  {
+   "name": "hand_rear",
+   "parent": "arm_rear_lower",
+   "head": [
+    516,
+    692
+   ],
+   "tail": [
+    505,
+    774
+   ]
+  },
+  {
+   "name": "leg_front_upper",
+   "parent": "hip",
+   "head": [
+    440,
+    605
+   ],
+   "tail": [
+    388,
+    876
+   ]
+  },
+  {
+   "name": "leg_front_lower",
+   "parent": "leg_front_upper",
+   "head": [
+    388,
+    876
+   ],
+   "tail": [
+    368,
+    1160
+   ]
+  },
+  {
+   "name": "knee_front",
+   "parent": "leg_front_upper",
+   "head": [
+    388,
+    876
+   ],
+   "tail": [
+    385,
+    904
+   ]
+  },
+  {
+   "name": "foot_front",
+   "parent": "leg_front_lower",
+   "head": [
+    368,
+    1160
+   ],
+   "tail": [
+    455,
+    1290
+   ]
+  },
+  {
+   "name": "ankle_front",
+   "parent": "leg_front_lower",
+   "head": [
+    368,
+    1160
+   ],
+   "tail": [
+    384,
+    1185
+   ]
+  },
+  {
+   "name": "leg_rear_upper",
+   "parent": "hip",
+   "head": [
+    560,
+    610
+   ],
+   "tail": [
+    485,
+    890
+   ]
+  },
+  {
+   "name": "leg_rear_lower",
+   "parent": "leg_rear_upper",
+   "head": [
+    485,
+    890
+   ],
+   "tail": [
+    492,
+    1148
+   ]
+  },
+  {
+   "name": "knee_rear",
+   "parent": "leg_rear_upper",
+   "head": [
+    485,
+    890
+   ],
+   "tail": [
+    482,
+    918
+   ]
+  },
+  {
+   "name": "foot_rear",
+   "parent": "leg_rear_lower",
+   "head": [
+    492,
+    1148
+   ],
+   "tail": [
+    575,
+    1280
+   ]
+  },
+  {
+   "name": "ankle_rear",
+   "parent": "leg_rear_lower",
+   "head": [
+    492,
+    1148
+   ],
+   "tail": [
+    508,
+    1173
+   ]
+  }
+ ],
+ "parts": {
+  "front_antenna": [
+   "antenna_front"
+  ],
+  "rear_antenna": [
+   "antenna_rear"
+  ],
+  "eyes": [
+   "head"
+  ],
+  "head": [
+   "head"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "side_lock": [
+   "side_1",
+   "side_2"
+  ],
+  "far_lock": [
+   "far_1",
+   "far_2"
+  ],
+  "ponytail": [
+   "ponytail_1",
+   "ponytail_2",
+   "ponytail_3",
+   "ponytail_4"
+  ],
+  "torso_top": [
+   "chest"
+  ],
+  "torso_bottom": [
+   "waist"
+  ],
+  "pelvis": [
+   "hip"
+  ],
+  "front_arm_upper": [
+   "arm_front_upper"
+  ],
+  "front_arm_lower": [
+   "arm_front_lower"
+  ],
+  "front_elbow": [
+   "elbow_front"
+  ],
+  "front_hand": [
+   "hand_front"
+  ],
+  "front_leg_upper": [
+   "leg_front_upper"
+  ],
+  "front_leg_lower": [
+   "leg_front_lower"
+  ],
+  "front_knee": [
+   "knee_front"
+  ],
+  "front_ankle": [
+   "ankle_front"
+  ],
+  "front_foot": [
+   "foot_front"
+  ],
+  "rear_arm_upper": [
+   "arm_rear_upper"
+  ],
+  "rear_arm_lower": [
+   "arm_rear_lower"
+  ],
+  "rear_elbow": [
+   "elbow_rear"
+  ],
+  "rear_hand": [
+   "hand_rear"
+  ],
+  "rear_leg_upper": [
+   "leg_rear_upper"
+  ],
+  "rear_leg_lower": [
+   "leg_rear_lower"
+  ],
+  "rear_knee": [
+   "knee_rear"
+  ],
+  "rear_ankle": [
+   "ankle_rear"
+  ],
+  "rear_foot": [
+   "foot_rear"
+  ]
+ }
+}

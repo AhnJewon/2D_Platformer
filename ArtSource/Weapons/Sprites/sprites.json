@@ -126,5 +126,47 @@
    "from_black"
   ],
   "source": "ArtSource/Weapons/Source/execslash_nai45_9f6460.png"
+ },
+ "SniperRifle": {
+  "dst": "Assets/Weapons/SniperRifle.png",
+  "ppu": 675.556,
+  "pivot": [
+   8.0,
+   120.0
+  ],
+  "size": [
+   1216,
+   200
+  ],
+  "flags": [],
+  "source": "ArtSource/Weapons/Source/sniper_rifle_naiv5_preset_seed70212.png"
+ },
+ "BoltRed": {
+  "dst": "Assets/Weapons/BoltRed.png",
+  "ppu": 1358.571,
+  "pivot": [
+   1030.0,
+   405.0
+  ],
+  "size": [
+   1216,
+   832
+  ],
+  "flags": [],
+  "source": "Assets/Weapons/Bolt.png recoloured (ArtSource/Characters/Sniper/Source/build_parts.py)"
+ },
+ "MuzzleFlashRed": {
+  "dst": "Assets/Weapons/MuzzleFlashRed.png",
+  "ppu": 1786.0,
+  "pivot": [
+   165.0,
+   520.0
+  ],
+  "size": [
+   1024,
+   1024
+  ],
+  "flags": [],
+  "source": "Assets/Weapons/MuzzleFlash.png recoloured (ArtSource/Characters/Sniper/Source/build_parts.py)"
  }
 }

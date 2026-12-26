@@ -1,0 +1,6 @@
+{
+ "_note": "Inputs for Tools/update_parts.py, relative to the project root.",
+ "source": "parts",
+ "parts": "ArtSource/Characters/Sniper/Rig/Parts",
+ "pngs": "ArtSource/Characters/Sniper/Rig/layers"
+}

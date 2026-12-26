@@ -40,6 +40,18 @@ watched at once if the watchers are running. A folder you untick stays unticked.
 To run a watcher by hand instead: `uv run --no-project --with numpy --with pillow --with scipy python Tools/watch_parts.py
 --character <Name>` (options: `--no-parts`, `--no-sprites`, `--sets a,b`, `--log <file>`).
 
+## Painting in another program (PSD)
+
+Art Sync also takes PSD files, e.g. from openCanvas 7. Save `<name>.psd` next to `<name>.xcf`, with the same name
+(`08_skirt.xcf` -> `08_skirt.psd`). It works for rig parts, sprites and palette swap touch-ups.
+- **Canvas**: the same size as the XCF (832x1216 for the Officer's parts), 8-bit RGB.
+- **Hide the paper/background layer**, or name it `REF`. A PSD that fills the whole canvas is refused, except for effects
+  drawn on black.
+- **Both files exist**: the one saved last is used. `saved_last.json` in that folder remembers which; commit it with the art.
+- Kept: layers, groups, layer masks, clipping, opacity, and the normal, multiply, screen, add and overlay blend modes.
+  Other blend modes are drawn as normal and adjustment layers are left out (the Art Sync log says so): merge them first.
+- The draw order file (`order_xcf`) and new-rig mask files are still GIMP only.
+
 ## New characters
 
 A new character gets its own `Characters/<Name>/` with the same sub-folders. Run the one-off tools with `CHARACTER=<Name>`.

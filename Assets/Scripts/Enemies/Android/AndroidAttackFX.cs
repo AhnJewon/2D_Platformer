@@ -142,11 +142,15 @@ public class AndroidAttackFX : MonoBehaviour
 
     void PlaceLines(float u)
     {
-        bool on = frontBone != null && rearBone != null && u >= linesIn && u < linesOut;
+        bool front = Has(frontBone), rear = Has(rearBone);   // a lost arm draws none
+        bool on = (front || rear) && u >= linesIn && u < linesOut;
         lines.gameObject.SetActive(on);
         if (!on) return;
-        Vector3 p = 0.5f * (frontBone.TransformPoint(frontTip) + rearBone.TransformPoint(rearTip));
-        Vector3 d = (frontBone.TransformVector(frontTip).normalized + rearBone.TransformVector(rearTip).normalized).normalized;
+        Vector3 p = Vector3.zero, d = Vector3.zero;
+        if (front) { p += frontBone.TransformPoint(frontTip); d += frontBone.TransformVector(frontTip).normalized; }
+        if (rear) { p += rearBone.TransformPoint(rearTip); d += rearBone.TransformVector(rearTip).normalized; }
+        if (front && rear) p *= 0.5f;
+        d.Normalize();
         // the heads shoot out past the tips, hold, then the lines thin and fade in place
         float shoot = 1f - Mathf.Pow(1f - Mathf.InverseLerp(linesIn, linesFull, u), 3f);
         float fade = 1f - Mathf.InverseLerp(HoldEnd, linesOut, u);

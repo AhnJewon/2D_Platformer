@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
 // Assets/Scenes/FilterCompare.unity: the same character doing the same thing three times, side by side -
-// as it is / pixel filter / pixel filter + poses held at 12 fps (PoseStepper).
+// as it is / pixel filter / pixel filter + poses held at a low frame rate (PoseStepper).
 // Every lane is its own copy of the level far apart from the others, with its own camera rendering into a texture.
 // The pixel filter lives here only (no renderer feature, no project setting): the lane is rendered at 4x the pixel
 // grid, averaged down, and drawn enlarged with hard pixels. The camera moves in whole pixels and the leftover is
@@ -33,6 +33,8 @@ public class FilterCompareStage : MonoBehaviour
     public int pixelStep = 2;
     public float[] fpsSteps = { 8f, 12f, 15f, 24f };
     public int fpsStep = 1;
+    [Tooltip("12 for idle and walking, 15 for the rest (PoseStepper); off = fpsSteps for every move")]
+    public bool perMove = true;
     public float[] speedSteps = { 1f, 0.5f, 0.25f };
     public int speedStep;
     public bool gameZoom;     // false = close-up, true = as large as in the game (Playground camera)
@@ -76,16 +78,23 @@ public class FilterCompareStage : MonoBehaviour
             else if (demo && (kb.aKey.isPressed || kb.dKey.isPressed || kb.wKey.isPressed || kb.sKey.isPressed || kb.spaceKey.isPressed
                 || kb.leftArrowKey.isPressed || kb.rightArrowKey.isPressed || kb.upArrowKey.isPressed || kb.downArrowKey.isPressed)) SetDemo(false);
             if (kb.pKey.wasPressedThisFrame) Next(ref pixelStep, pixelSteps.Length);
-            if (kb.fKey.wasPressedThisFrame) Next(ref fpsStep, fpsSteps.Length);
+            if (kb.fKey.wasPressedThisFrame) NextFps();
             if (kb.oKey.wasPressedThisFrame) NextSpeed();
             if (kb.zKey.wasPressedThisFrame) gameZoom = !gameZoom;
         }
-        stepper.fps = fpsSteps[fpsStep];
+        stepper.fps = fpsSteps[fpsStep]; stepper.perMove = perMove;
         Aim();
         Layout();
     }
 
     static void Next(ref int i, int n) => i = (i + 1) % n;
+    // per move -> 8 -> 12 -> 15 -> 24 -> per move
+    void NextFps()
+    {
+        if (perMove) { perMove = false; fpsStep = 0; }
+        else if (fpsStep == fpsSteps.Length - 1) perMove = true;
+        else fpsStep++;
+    }
     void NextSpeed() { Next(ref speedStep, speedSteps.Length); Time.timeScale = speedSteps[speedStep]; }
 
     // the same aim (relative to the character) in every lane
@@ -234,8 +243,10 @@ public class FilterCompareStage : MonoBehaviour
         foreach (var l in lanes)
         {
             if (Event.current.type == EventType.Repaint && l.Shown != null) GUI.DrawTextureWithTexCoords(l.panel, l.Shown, l.uv, false);
-            string sub = !l.pixel ? "지금 게임 그대로" : l.player == stepper.GetComponent<PlayerController2D>() ? $"포즈 초당 {fpsSteps[fpsStep]:0}장, 이동은 부드럽게" : "포즈는 매 프레임";
-            GUI.Label(new Rect(l.panel.x, 8f * s, l.panel.width, 44f * s), l.title, title);
+            bool stepped = l.player.gameObject == stepper.gameObject;
+            string head = !stepped ? l.title : perMove ? "픽셀 필터 + 동작별 프레임" : $"픽셀 필터 + {fpsSteps[fpsStep]:0}프레임";
+            string sub = !l.pixel ? "지금 게임 그대로" : stepped ? $"지금 포즈 초당 {stepper.CurrentFps:0}장, 이동은 부드럽게" : "포즈는 매 프레임";
+            GUI.Label(new Rect(l.panel.x, 8f * s, l.panel.width, 44f * s), head, title);
             GUI.Label(new Rect(l.panel.x, 50f * s, l.panel.width, 34f * s), sub, text);
         }
 
@@ -243,7 +254,7 @@ public class FilterCompareStage : MonoBehaviour
         bool B(string label) { bool hit = GUI.Button(new Rect(x, y, w, h), label, button); x += w + g; return hit; }
         if (B(demo ? "Tab  자동 시연 중" : "Tab  직접 조작 중")) SetDemo(!demo);
         if (B($"P  픽셀: 캐릭터 키 약 {Mathf.RoundToInt(pixelSteps[pixelStep] * 2.9f)}칸")) Next(ref pixelStep, pixelSteps.Length);
-        if (B($"F  포즈: 초당 {fpsSteps[fpsStep]:0}장")) Next(ref fpsStep, fpsSteps.Length);
+        if (B(perMove ? $"F  포즈: 걷기 {stepper.slowFps:0} / 그 외 {stepper.fastFps:0}" : $"F  포즈: 모두 {fpsSteps[fpsStep]:0}장")) NextFps();
         if (B($"O  재생 속도: {speedSteps[speedStep] * 100f:0}%")) NextSpeed();
         if (B(gameZoom ? "Z  크기: 실제 게임" : "Z  크기: 확대")) gameZoom = !gameZoom;
         GUI.Label(new Rect(0f, Screen.height - 52f * s, Screen.width, 40f * s),

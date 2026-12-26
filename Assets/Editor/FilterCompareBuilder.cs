@@ -4,7 +4,7 @@ using UnityEditorInternal;
 using UnityEngine;
 
 // Builds Assets/Scenes/FilterCompare.unity (overwrites that scene only): three lanes with the Player as set up in
-// Playground - as it is / pixel filter / pixel filter + 12 fps poses. See FilterCompareStage.
+// Playground - as it is / pixel filter / pixel filter + poses at a low frame rate. See FilterCompareStage.
 public static class FilterCompareBuilder
 {
     const string ScenePath = "Assets/Scenes/FilterCompare.unity";

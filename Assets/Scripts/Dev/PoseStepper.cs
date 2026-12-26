@@ -9,7 +9,13 @@ using UnityEngine;
 [DefaultExecutionOrder(-20)]   // LateUpdate after PlayerCombat (-50) and HandPoses (-40), before DashFX (0) and Sprite Skin (10)
 public class PoseStepper : MonoBehaviour
 {
-    public float fps = 12f;
+    public float fps = 12f;            // every move alike (perMove off)
+    [Header("Different rates per move")]
+    public bool perMove = false;
+    public float slowFps = 12f;        // idle, walk, backpedal, crouch
+    public float fastFps = 15f;        // everything else: run, jump, dash, attacks
+    static readonly string[] SlowStates = { "Idle", "Walk", "Backpedal", "Crouch" };
+    public float CurrentFps { get; private set; }
 
     struct Pose { public Vector3 pos; public Quaternion rot; public Vector3 scale; }
     readonly List<Transform> parts = new List<Transform>();
@@ -40,8 +46,9 @@ public class PoseStepper : MonoBehaviour
 
     void LateUpdate()
     {
-        if (fps <= 0f) return;
         int state = State();
+        float fps = CurrentFps;
+        if (fps <= 0f) return;
         if (state != lastState || Time.time >= nextPose)
         {
             // stay on the beat; a new state starts a new beat
@@ -59,9 +66,17 @@ public class PoseStepper : MonoBehaviour
     {
         var s = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
         int h = s.fullPathHash;
+        CurrentFps = !perMove ? fps : IsSlow(s) ? slowFps : fastFps;
         if (combat != null) h = h * 31 + combat.SwingCount;
         if (anim.IsInTransition(0)) h = ~h;     // refresh again when the blend is done: its first frame is still the old pose
         return h * 2 + (slide != null && slide.IsShowing ? 1 : 0);
+    }
+
+    bool IsSlow(AnimatorStateInfo s)
+    {
+        if (combat != null && combat.IsSwinging) return false;    // attacks play on top of Idle or Walk
+        foreach (var n in SlowStates) if (s.IsName(n)) return true;
+        return false;
     }
 
     void Read(Pose[] to, (bool, Sprite)[] spr)

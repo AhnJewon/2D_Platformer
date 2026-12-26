@@ -38,6 +38,7 @@ public class PlayerHurt : MonoBehaviour, IDamageable
     public bool Evading => pc != null && pc.IsEvading;
     public bool Untouchable => Invincible || Evading;
     public int Hits { get; private set; }
+    public bool Reacting => Time.time - hitTime < reactTime + headDelay;   // the hit pose is playing
 
     PlayerController2D pc;
     PlayerCombat combat;

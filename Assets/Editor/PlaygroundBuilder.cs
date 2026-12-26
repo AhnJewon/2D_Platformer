@@ -53,7 +53,9 @@ public static class PlaygroundBuilder
         slide.frames = Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Characters/Officer/Slide/Slide_{i:00}.png")).Where(f => f != null).ToArray();
         var ctrl = player.AddComponent<PlayerController2D>();
         player.AddComponent<DashFX>();
+        player.AddComponent<PoseStepper>();
         var follow = cam.gameObject.AddComponent<CameraFollow2D>(); follow.target = player.transform;
+        cam.gameObject.AddComponent<PixelLook>().shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/VFX/PixelLook.shader");
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         Debug.Log("[PlaygroundBuilder] Built " + ScenePath + " - A/D or arrows run (Ctrl walks), Space/W/Up jump, Shift dash, Down+Shift slide");

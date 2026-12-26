@@ -1421,6 +1421,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1267005345151392740, guid: 5b86f7981f4c307479c375af4e7aff87, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1064957065}
+    - targetCorrespondingSourceObject: {fileID: 1267005345151392740, guid: 5b86f7981f4c307479c375af4e7aff87, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1064957066}
   m_SourcePrefab: {fileID: 100100000, guid: 5b86f7981f4c307479c375af4e7aff87, type: 3}
 --- !u!1 &1064957055 stripped
 GameObject:
@@ -1432,6 +1435,22 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1347554087919877466, guid: 5b86f7981f4c307479c375af4e7aff87, type: 3}
   m_PrefabInstance: {fileID: 1064957054}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1064957066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1064957055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91ebf715636e1af46a635eb51a521da4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PoseStepper
+  fps: 12
+  perMove: 1
+  slowFps: 12
+  fastFps: 15
 --- !u!114 &1064957057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2327,6 +2346,7 @@ GameObject:
   - component: {fileID: 2118973786}
   - component: {fileID: 2118973785}
   - component: {fileID: 2118973784}
+  - component: {fileID: 2118973788}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2334,6 +2354,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2118973788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2118973783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c1f0a3be5d94b7f8a2e47d0915cb3e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelLook
+  grid: 48
+  switchKey: 30
+  shader: {fileID: 4800000, guid: b27e94d1c60a4f35983d5ae1f7082c6d, type: 3}
 --- !u!114 &2118973784
 MonoBehaviour:
   m_ObjectHideFlags: 0

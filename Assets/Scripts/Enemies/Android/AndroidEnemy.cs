@@ -100,12 +100,24 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
             if (GetComponent<EliteExecution>() == null) gameObject.AddComponent<EliteExecution>();
         }
         if (GetComponent<AndroidGlint>() == null) gameObject.AddComponent<AndroidGlint>();
+        if (GetComponent<PoseStepper>() == null) gameObject.AddComponent<PoseStepper>();   // pixel art look: poses at 12 / 15 fps
     }
 
     public float Facing => facing;
     // AndroidGlint: seconds into the current attack (-1 when not attacking), when the tips flash, and where they are
     public float AttackTime => state == State.Attack ? stateTime : -1f;
     public float GlintAt => dashSlash ? EliteDash.Times.Glint : glintTime;
+    // PoseStepper: shows a new pose at once when this changes, so the telegraph, the strike and its end are never late
+    public int PosePhase
+    {
+        get
+        {
+            float t = AttackTime;
+            if (t < 0f) return 0;
+            if (dashSlash) { var T = EliteDash.Times; return t < T.Guard ? 1 : t < T.Coil ? 2 : t < T.DashStart ? 3 : t < T.DashEnd - 0.02f ? 4 : 5; }
+            return t < AndroidThrust.TelegraphStart ? 1 : t < AndroidThrust.ThrustStart ? 2 : t < AndroidThrust.ThrustEnd ? 3 : t < AndroidThrust.HoldEnd ? 4 : 5;
+        }
+    }
     public bool BladeTip(bool front, out Vector3 tip)
     {
         var bone = front ? frontBone : rearBone;

@@ -181,7 +181,7 @@ public partial class AndroidEnemy : MonoBehaviour, IDamageable
         if (state != State.Dead)
         {
             var c = Time.time < tintUntil ? new Color(1f, 0.55f, 0.55f) : Color.white;
-            foreach (var r in renderers) r.color = c;
+            foreach (var r in renderers) if (r) r.color = c;   // a lost limb's sprites are removed after a while
             if (lostRenderers.Count > 0)
             {
                 // the lost limb cools to debris, lies there, fades and is removed

@@ -11,6 +11,7 @@ using UnityEngine;
 //   tension  while he struggles every kick shakes the screen, red creeps in from the screen edges (URP Vignette) and
 //            the camera slowly closes in on him, all growing stronger until the cut (user request)
 //   end      slow motion, then the screen fades and the level restarts (PlayerDeath)
+// An arm may already be gone (AndroidEnemy.Dismember): then the other one does it all.
 // Reference: Mortal Kombat II, Baraka's "Blade Lift" fatality (a forearm blade into the stomach, the victim lifted
 // overhead, the other blade cuts) and "helpless kicking" of characters held off the ground; see
 // ArtSource/References/android_enemy_reference.md.
@@ -53,6 +54,7 @@ public class AndroidExecution : MonoBehaviour
     // visual direction of a bone, as an angle for a character facing +X
     float ModelAngle(Transform b)
     {
+        if (b == null) return 0f;   // a lost arm (Aim skips it too)
         Vector3 v = b.TransformVector(Vector3.right);
         float a = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
         return facing >= 0f ? a : 180f - a;
@@ -73,9 +75,10 @@ public class AndroidExecution : MonoBehaviour
     Vector2 BladePoint(float along)
     {
         Vector2 Point(Transform lower, Vector2 tip) => lower.TransformPoint(tip * along);
-        Vector2 f = Point(armFL, fx != null ? fx.frontTip : new Vector2(1.843f, -0.301f));
-        Vector2 r = Point(armRL, fx != null ? fx.rearTip : new Vector2(1.693f, 0.066f));
-        return (f + r) * 0.5f;
+        Vector2 f = armFL != null ? Point(armFL, fx != null ? fx.frontTip : new Vector2(1.843f, -0.301f)) : default;
+        Vector2 r = armRL != null ? Point(armRL, fx != null ? fx.rearTip : new Vector2(1.693f, 0.066f)) : default;
+        if (armFL != null && armRL != null) return (f + r) * 0.5f;
+        return armFL != null ? f : armRL != null ? r : (Vector2)(chest != null ? chest : model).position;
     }
 
     static float Ease(float k) => k * k * (3f - 2f * k);
@@ -191,12 +194,13 @@ public class AndroidExecution : MonoBehaviour
         float fu1 = ModelAngle(armFU), fl1 = ModelAngle(armFL), ru1 = ModelAngle(armRU), rl1 = ModelAngle(armRL);
         var lastStruggle = death.Struggle(t, 0.35f);
         SpriteRenderer arc = null;
-        if (slashSprite != null && armFU != null)
+        var shoulder = armFU != null ? armFU : armRU;
+        if (slashSprite != null && shoulder != null)
         {
             arc = new GameObject("ExecutionSlash").AddComponent<SpriteRenderer>();
             arc.sprite = slashSprite; arc.sortingOrder = 59;
             arcMirror = facing > 0f ? 1f : -1f;   // the art sweeps down in front for a character facing +X; mirrored around its pivot (the shoulder)
-            arc.transform.position = armFU.position + new Vector3(0f, 0f, -0.05f);
+            arc.transform.position = shoulder.position + new Vector3(0f, 0f, -0.05f);
             arc.color = new Color(1f, 1f, 1f, 0f);
             StartCoroutine(FadeArc(arc));
         }

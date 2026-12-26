@@ -6,6 +6,8 @@ the Editor. By hand:
 
 Save a part in GIMP (Ctrl+S on ArtSource/Characters/Officer/Rig/Parts/<part>.xcf, or overwrite <part>.png) and, about a second later,
 Tools/update_parts.py runs: Player.psb is rebuilt and the open Unity Editor reimports it.
+A <part>.psd saved there by another program (openCanvas...) works the same; if both exist, the one saved last is used
+(Tools/art_file.py). This also goes for the sprite, eye swap and touch-up files below.
 Layers named REF... inside a part file are ignored, so keep the reference layer visible while painting.
 Also watches ArtSource/Characters/Officer/Sprites (hand poses, sabre, slash, dummy; made by Tools/make_sprite_files.py): a saved sprite
 XCF runs Tools/update_sprites.py for that sprite only.
@@ -49,6 +51,7 @@ if _opt('--log'):
     os.makedirs(os.path.dirname(os.path.abspath(_opt('--log'))), exist_ok=True)
     sys.stdout = _Tee(_opt('--log'), sys.stdout); sys.stderr = _Tee(_opt('--log'), sys.stderr)
 
+import art_file
 import update_parts
 import update_sprites
 import update_eye_swap
@@ -73,7 +76,7 @@ def snapshot(folder):
         return out
     _missing.discard(folder)
     for f in names:
-        if f.lower().endswith(('.xcf', '.png')):
+        if f.lower().endswith(art_file.EXTS + ('.png',)):
             try:
                 st = os.stat(os.path.join(folder, f)); out[f] = (st.st_mtime_ns, st.st_size)
             except OSError:
@@ -81,12 +84,20 @@ def snapshot(folder):
     return out
 
 
+def note_unknown(files, names, what):
+    """a PSD saved under a name that is no part or sprite would be ignored without a word"""
+    for f in sorted(files):
+        n, ext = os.path.splitext(os.path.basename(f))
+        if ext.lower() == '.psd' and n not in names:
+            print('%s is ignored: no %s is called "%s" (use the same name as its .xcf)' % (os.path.basename(f), what, n), flush=True)
+
+
 def main():
     parts_on = '--no-parts' not in ARGS
     cfg = update_parts.load(os.path.join(update_parts.ART, 'parts_source.json')) if parts_on else {}
     folder = os.path.join(ROOT, cfg.get('parts', update_parts.P.rel(os.path.join(update_parts.ART, 'Parts')))) if parts_on else None
     if parts_on:
-        print('[%s] watching %s - save a part in GIMP to sync it to Unity' % (update_parts.P.CHARACTER, os.path.relpath(folder, ROOT)), flush=True)
+        print('[%s] watching %s - save a part (XCF or PSD) to sync it to Unity' % (update_parts.P.CHARACTER, os.path.relpath(folder, ROOT)), flush=True)
     sets = [] if '--no-sprites' in ARGS else update_sprites.PP.sprite_sets()
     if _opt('--sets'):
         want = {os.path.normcase(os.path.join(ROOT, p.strip())) for p in _opt('--sets').split(',') if p.strip()}
@@ -109,7 +120,7 @@ def main():
     tdirs = [make_palette_swap.touchup_dir(n) for n in swaps]
     for n in swaps: print('palette swap %s follows; watching %s' % (n, os.path.relpath(make_palette_swap.touchup_dir(n), ROOT)), flush=True)
     # a Touchup folder may not exist yet: it is picked up as soon as the first touch-up file is made
-    def snap_touch(): return {os.path.join(d, f): v for d in tdirs if os.path.isdir(d) for f, v in snapshot(d).items() if f.lower().endswith('.xcf')}
+    def snap_touch(): return {os.path.join(d, f): v for d in tdirs if os.path.isdir(d) for f, v in snapshot(d).items() if f.lower().endswith(art_file.EXTS)}
     def run_swaps():
         if not swaps: return
         try:
@@ -127,7 +138,7 @@ def main():
         now_s = snap_sets()
         now_t = snap_touch()
         diff = {f for f in set(now) | set(last) if now.get(f) != last.get(f)}
-        diff_s = {f for f in set(now_s) | set(last_s) if now_s.get(f) != last_s.get(f) and f.lower().endswith('.xcf')}
+        diff_s = {f for f in set(now_s) | set(last_s) if now_s.get(f) != last_s.get(f) and f.lower().endswith(art_file.EXTS)}
         diff_t = {f for f in set(now_t) | set(last_t) if now_t.get(f) != last_t.get(f)}
         last, last_s, last_t = now, now_s, now_t
         if diff or diff_s or diff_t:
@@ -140,6 +151,7 @@ def main():
         if pending_s and time.time() - changed_at >= SETTLE:
             names = sorted(os.path.splitext(os.path.basename(f))[0] for f in pending_s)
             print('\n[%s] sprites changed: %s' % (time.strftime('%H:%M:%S'), ', '.join(names)), flush=True)
+            note_unknown(pending_s, [n for d in sets for n in update_parts.load(os.path.join(d, 'sprites.json'))], 'sprite')
             pending_s = set()
             try:
                 update_sprites.main(names)
@@ -157,6 +169,7 @@ def main():
             sys.stdout.flush()
         if pending and time.time() - changed_at >= SETTLE:
             print('\n[%s] changed: %s' % (time.strftime('%H:%M:%S'), ', '.join(sorted(pending))), flush=True)
+            note_unknown(pending, update_parts.load(order_file)['order'], 'part')
             pending = set()
             ok = True
             try:

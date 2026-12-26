@@ -3,7 +3,7 @@
   18_eye_main_without_pupil.xcf  -> Assets/Characters/Officer/Face/Eye_NoPupil.png   (the eye with no pupil)
   18_constricted_pupil.xcf       -> Assets/Characters/Officer/Face/Pupil_Constricted.png  (the pinpoint pupil alone)
 
-Both are full-canvas documents (832x1216, the rig's canvas); the visible layers except REF* are composited and cropped
+Either can also be a .psd (Tools/art_file.py). Both are full-canvas documents (832x1216, the rig's canvas); the visible layers except REF* are composited and cropped
 to the same 200x200 box as Eye_Hurt, so the pivot (the centre of the rig's eye rect) puts them exactly over the drawn
 eye. The two sprites are entered in ArtSource/Characters/Officer/Sprites/sprites.json for the import settings
 (Assets/Editor/WeaponSpriteImport.cs). PlayerHurt shows them in a death scene (PlayerDeath.WideEyes): the eye replaces
@@ -17,14 +17,14 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
-import xcf_read
+import art_file
 
 PARTS = os.path.join(ROOT, 'ArtSource', 'Characters', 'Officer', 'Rig', 'Parts')
 SPRITES = os.path.join(ROOT, 'ArtSource', 'Characters', 'Officer', 'Sprites', 'sprites.json')
 CROP = (400, 120, 600, 320)          # canvas px, the same box as Eye_Hurt (Tools/make_face_files.py)
 PIVOT = [90.5, 98.5]                 # centre of the rig eye rect (452, 190, 529, 247) inside the crop
-FILES = {'Eye_NoPupil': '18_eye_main_without_pupil.xcf', 'Pupil_Constricted': '18_constricted_pupil.xcf'}
-WATCHED = set(FILES.values())
+FILES = {'Eye_NoPupil': '18_eye_main_without_pupil', 'Pupil_Constricted': '18_constricted_pupil'}
+WATCHED = {n + e for n in FILES.values() for e in art_file.EXTS}
 
 
 def main(argv=None):
@@ -32,14 +32,15 @@ def main(argv=None):
     meta = json.load(open(SPRITES, encoding='utf-8'))
     done = []
     for name, fn in FILES.items():
-        src = os.path.join(PARTS, fn)
-        if not os.path.exists(src): print('missing', fn); continue
-        px = xcf_read.composite(src, skip=lambda n: n.strip().upper().startswith('REF'))
+        src = art_file.find(PARTS, fn)
+        if not src: print('missing', fn); continue
+        try: px = art_file.composite(src)
+        except ValueError as e: print('%s: not updated. %s' % (name, e)); continue
         im = Image.fromarray(px, 'RGBA').crop(CROP)
         dst = 'Assets/Characters/Officer/Face/%s.png' % name
         im.save(os.path.join(ROOT, dst))
         meta[name] = dict(dst=dst, ppu=400, pivot=PIVOT, size=[CROP[2] - CROP[0], CROP[3] - CROP[1]], flags=[],
-                          source='ArtSource/Characters/Officer/Rig/Parts/' + fn)
+                          source='ArtSource/Characters/Officer/Rig/Parts/' + os.path.basename(src))
         done.append(dst)
         print('wrote', dst)
     json.dump(meta, open(SPRITES, 'w', encoding='utf-8'), indent=1)

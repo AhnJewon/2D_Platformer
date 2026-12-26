@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, 'Tools')
 sys.path.insert(0, TOOLS)
 import project_paths as P
-import xcf_read
+import art_file
 
 SWAPS = {
     # elite Android: charcoal-black body, the red blades and eyes unchanged
@@ -63,11 +63,13 @@ def touchup_dir(name): return os.path.join(P.rig_dir(name), 'Touchup')
 
 
 def touchup(name, stem, im):
-    """lay Touchup/<part>.xcf (or .png) over the recoloured part, inside the part's own alpha"""
-    for ext in ('.xcf', '.png'):
-        f = os.path.join(touchup_dir(name), stem + ext)
-        if not os.path.exists(f): continue
-        paint = xcf_read.composite(f, skip=lambda n: n.strip().upper().startswith('REF')) if ext == '.xcf'             else np.asarray(Image.open(f).convert('RGBA'))
+    """lay Touchup/<part>.xcf (or .psd, .png) over the recoloured part, inside the part's own alpha"""
+    for f in (art_file.find(touchup_dir(name), stem), os.path.join(touchup_dir(name), stem + '.png')):
+        if not f or not os.path.exists(f): continue
+        if f.endswith('.png'): paint = np.asarray(Image.open(f).convert('RGBA'))
+        else:
+            try: paint = art_file.composite(f)
+            except ValueError as e: raise SystemExit(str(e))
         if paint.shape[:2] != im.shape[:2]: raise SystemExit('%s is not the canvas size %s' % (P.rel(f), im.shape[1::-1]))
         pa = paint[..., 3:4].astype(np.float32) / 255.
         out = im.copy()

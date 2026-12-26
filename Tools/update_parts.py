@@ -1,14 +1,14 @@
 """Re-import repainted character parts into Assets/Characters/Officer/Player.psb WITHOUT touching the rig.
 
   uv run --no-project --with numpy --with pillow python Tools/update_parts.py            # use ArtSource/Characters/Officer/Rig/parts_source.json
-  ... update_parts.py --source parts                                                      # ArtSource/Characters/Officer/Rig/Parts/<part>.xcf|.png (default)
+  ... update_parts.py --source parts                                                      # ArtSource/Characters/Officer/Rig/Parts/<part>.xcf|.psd|.png (default)
   ... update_parts.py --source xcf  --xcf  ArtSource/Characters/Officer/Source/parts_canvas/UNASSIGNED_review_needed.xcf
   ... update_parts.py --source pngs --pngs ArtSource/Characters/Officer/Source/parts_canvas          # <part>.png, full 832x1216 canvas
 Run it from the project folder. Another character: set CHARACTER=<Name> (paths below are the Officer's). Relative paths are resolved against the project root.
   ... update_parts.py --dry-run                                                           # report only, change nothing
 
 What it does
- 1. Reads the parts: one file per part in ArtSource/Characters/Officer/Rig/Parts (<part>.xcf: visible layers except REF*, or <part>.png),
+ 1. Reads the parts: one file per part in ArtSource/Characters/Officer/Rig/Parts (<part>.xcf or .psd: visible layers except REF*, or <part>.png),
     or the master XCF's layers, or one full-canvas PNG per part. For continuous sync use Tools/watch_parts.py.
  2. Draw order: ArtSource/Characters/Officer/Rig/layer_order.json (top = front). Editing only the order also rebuilds the PSB;
     Unity then re-sorts the sprites and keeps the rig.
@@ -28,6 +28,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
 import project_paths as P
+import art_file
 ART = P.rig_dir()            # ArtSource/Characters/<Name>/Rig
 PSB = P.psb()
 TOOLS = os.path.join(ROOT, 'Tools')
@@ -38,27 +39,26 @@ def load(p): return json.load(open(p, encoding='utf-8'))
 def stem(n): return os.path.splitext(n)[0]
 
 
-CACHE = os.path.join(P.ART, '.parts_cache', P.CHARACTER)  # decoded part XCFs, keyed by file mtime/size (not committed)
+CACHE = os.path.join(P.ART, '.parts_cache', P.CHARACTER)  # decoded part XCFs/PSDs, keyed by file mtime/size (not committed)
 
 
 def part_image(folder, n):
-    """<n>.xcf (visible layers except REF*, composited) or <n>.png from folder, as a PIL RGBA image."""
-    x, p = os.path.join(folder, n + '.xcf'), os.path.join(folder, n + '.png')
-    if os.path.exists(x):
+    """<n>.xcf or <n>.psd (visible layers except REF*, composited) or <n>.png from folder, as a PIL RGBA image."""
+    x, p = art_file.find(folder, n), os.path.join(folder, n + '.png')
+    if x:
         st = os.stat(x)
-        key = '%d_%d' % (st.st_mtime_ns, st.st_size)
+        key = '%s%d_%d' % ('psd_' if x.endswith('.psd') else '', st.st_mtime_ns, st.st_size)
         cached = os.path.join(CACHE, n + '.' + key + '.png')
         if os.path.exists(cached): return Image.open(cached).convert('RGBA')
-        sys.path.insert(0, TOOLS)
-        import xcf_read
-        im = Image.fromarray(xcf_read.composite(x, skip=lambda name: name.strip().upper().startswith('REF')), 'RGBA')
+        try: im = Image.fromarray(art_file.composite(x), 'RGBA')
+        except ValueError as e: raise SystemExit(str(e))
         os.makedirs(CACHE, exist_ok=True)
         for old in os.listdir(CACHE):
             if old.startswith(n + '.'): os.remove(os.path.join(CACHE, old))
         im.save(cached)
         return im
     if os.path.exists(p): return Image.open(p).convert('RGBA')
-    raise SystemExit('missing part file: %s(.xcf|.png)' % os.path.join(folder, n))
+    raise SystemExit('missing part file: %s(.xcf|.psd|.png)' % os.path.join(folder, n))
 
 
 def read_parts(folder, names, out):

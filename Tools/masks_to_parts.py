@@ -1,10 +1,12 @@
-"""Split a character's art into rig parts from a GIMP masking file, for a NEW character's rig.
+"""Split a character's art into rig parts from a GIMP or PSD masking file, for a NEW character's rig.
 
   CHARACTER=Android uv run --no-project --with numpy --with pillow --with scipy python Tools/masks_to_parts.py \
       ArtSource/Characters/Android/Source/sources/source_transparent.xcf --order front_arm_lower,front_elbow,...
 
-The XCF holds the untouched art layer (the one named --source, default source_transparent.png) and one painted mask
-layer per part (any colour, any opacity; the layer name is the part name). Writes ArtSource/Characters/<Name>/Rig/:
+The file (.xcf, or .psd from openCanvas etc.) holds the untouched art layer (the one named --source, default
+source_transparent.png) and one painted mask layer per part (any colour, any opacity; the layer name is the part name).
+Only the file named on the command line is read. Not parts, left out with a note: empty layers, layers named REF*, and a
+layer that fills the whole canvas (a paper layer). Writes ArtSource/Characters/<Name>/Rig/:
   layers/ (L00.png... full-canvas part PNGs + layers.json), layer_order.json (--order, top first), layer_bounds.json,
   parts_source.json (Rig/Parts as the source). Existing files are not overwritten unless --force.
 
@@ -23,7 +25,7 @@ from scipy import ndimage
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
 import project_paths as P
-import xcf_read
+import art_file, psd_read, xcf_read
 
 
 def clean(m, art):
@@ -35,6 +37,20 @@ def clean(m, art):
     keep = np.zeros(n + 1, bool)
     keep[1:] = sizes >= max(30, 0.03 * sizes.max())
     return keep[lab]
+
+
+def read_layers(path):
+    """(W, H, layers) of an .xcf or .psd, groups flattened; the layers as xcf_read gives them"""
+    if not path.lower().endswith('.psd'): return xcf_read.read_layers(path)
+    W, H, root = psd_read.read(path)
+    out = []
+    def walk(nodes):
+        for l in nodes:
+            if l['children'] is not None: walk(l['children']); continue
+            out.append(dict(name=l['name'], group=False, offset=l['offset'],
+                            pixels=l['pixels'] if l['pixels'] is not None else np.zeros((0, 0, 4), np.uint8)))
+    walk(root)
+    return W, H, out
 
 
 def main(argv=None):
@@ -50,7 +66,7 @@ def main(argv=None):
     out = os.path.join(rig, 'layers')
     if os.path.exists(os.path.join(out, 'layers.json')) and not a.force:
         raise SystemExit('%s already exists (use --force to rebuild; this loses nothing in Unity until the PSB is rebuilt)' % P.rel(out))
-    W, H, L = xcf_read.read_layers(os.path.join(ROOT, a.xcf))
+    W, H, L = read_layers(os.path.join(ROOT, a.xcf))
     by = {l['name']: l for l in L}
     if a.source not in by: raise SystemExit('no art layer named %s' % a.source)
 
@@ -68,9 +84,18 @@ def main(argv=None):
     art[residue] = 0
     art_a = art[..., 3] > 0
     order = [s.strip() for s in a.order.split(',') if s.strip()]
-    names = [l['name'] for l in L if l['name'] != a.source and l['pixels'] is not None and not l['group']]
+    names, skipped = [], []
+    for l in L:
+        if l['name'] == a.source or l['pixels'] is None or l['group']: continue
+        al = full(l)[..., 3]
+        why = 'REF' if art_file.is_ref(l['name']) else 'empty' if not al.any() else 'fills the canvas' if (al == 255).all() else None
+        if why: skipped.append(l['name']); print('not a part (%s): %s' % (why, l['name']))
+        else: names.append(l['name'])
+    twice = sorted({n for n in names if names.count(n) > 1})
+    if twice: raise SystemExit('more than one layer is named: %s' % twice)
+    order = [n for n in order if n not in skipped]
     if set(order) != set(names):
-        raise SystemExit('--order does not match the mask layers\n  missing from --order: %s\n  not in the XCF: %s'
+        raise SystemExit('--order does not match the mask layers\n  missing from --order: %s\n  not in the file: %s'
                          % (sorted(set(names) - set(order)), sorted(set(order) - set(names))))
 
     strength = np.zeros((len(order), H, W), np.float32)

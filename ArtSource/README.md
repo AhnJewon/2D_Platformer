@@ -50,7 +50,8 @@ Art Sync also takes PSD files, e.g. from openCanvas 7. Save `<name>.psd` next to
 - **Both files exist**: the one saved last is used. `saved_last.json` in that folder remembers which; commit it with the art.
 - Kept: layers, groups, layer masks, clipping, opacity, and the normal, multiply, screen, add and overlay blend modes.
   Other blend modes are drawn as normal and adjustment layers are left out (the Art Sync log says so): merge them first.
-- The draw order file (`order_xcf`) and new-rig mask files are still GIMP only.
+- New-rig mask files can be PSD too: give the .psd to `Tools/masks_to_parts.py`. It reads the file you name, whichever was
+  saved last, so paint in one of the two only. The draw order file (`order_xcf`) is still GIMP only.
 
 ## New characters
 

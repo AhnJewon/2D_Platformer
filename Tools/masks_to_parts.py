@@ -8,12 +8,13 @@ source_transparent.png) and one painted mask layer per part (any colour, any opa
 Only the file named on the command line is read. Not parts, left out with a note: empty layers, layers named REF*, and a
 layer that fills the whole canvas (a paper layer). Writes ArtSource/Characters/<Name>/Rig/:
   layers/ (L00.png... full-canvas part PNGs + layers.json), layer_order.json (--order, top first), layer_bounds.json,
-  parts_source.json (Rig/Parts as the source). Existing files are not overwritten unless --force.
+  parts_source.json (Rig/Parts as the source). Without --order the file's layer stack is the draw order. Existing files are not overwritten unless --force.
 
 How the pixels are split (the art is never repainted: every part pixel is an art pixel)
  - Each mask is cleaned: pixels outside the art are dropped, 1-2 px brush strays are removed by an opening, and
    islands smaller than 3% of the mask's biggest island (or 30 px) are dropped.
- - Every art pixel goes to the part whose mask is strongest there; art pixels no mask covers go to the nearest part.
+ - Every art pixel goes to the part whose mask is strongest there; art pixels no mask covers go to the nearest part
+   (an unpainted area more than a few px thick goes whole to one part, and is reported).
  - Each part also keeps a margin of up to --pad px of its own mask beyond that border, so joints do not open a gap
    when the parts rotate. The margin pixels are the same art pixels, so the rest pose is unchanged.
 """
@@ -57,7 +58,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('xcf')
     ap.add_argument('--source', default='source_transparent.png')
-    ap.add_argument('--order', required=True, help='part names, top (front) first, comma separated')
+    ap.add_argument('--order', help='part names, top (front) first, comma separated; without it: the layer stack of the file')
     ap.add_argument('--pad', type=int, default=4)
     ap.add_argument('--force', action='store_true')
     a = ap.parse_args(argv)
@@ -83,7 +84,7 @@ def main(argv=None):
     residue = (art[..., 3] > 0) & ~strong & ~ndimage.binary_dilation(strong, iterations=3)
     art[residue] = 0
     art_a = art[..., 3] > 0
-    order = [s.strip() for s in a.order.split(',') if s.strip()]
+    order = [s.strip() for s in (a.order or '').split(',') if s.strip()]
     names, skipped = [], []
     for l in L:
         if l['name'] == a.source or l['pixels'] is None or l['group']: continue
@@ -93,7 +94,7 @@ def main(argv=None):
         else: names.append(l['name'])
     twice = sorted({n for n in names if names.count(n) > 1})
     if twice: raise SystemExit('more than one layer is named: %s' % twice)
-    order = [n for n in order if n not in skipped]
+    order = [n for n in order if n not in skipped] if order else list(names)
     if set(order) != set(names):
         raise SystemExit('--order does not match the mask layers\n  missing from --order: %s\n  not in the file: %s'
                          % (sorted(set(names) - set(order)), sorted(set(order) - set(names))))
@@ -111,7 +112,16 @@ def main(argv=None):
     # art pixels no mask covers: nearest covered pixel's part
     _, (iy, ix) = ndimage.distance_transform_edt(~covered, return_indices=True)
     label = np.where(covered, label, label[iy, ix])
-    uncovered = int((art_a & ~covered).sum())
+    gaps = art_a & ~covered
+    uncovered = int(gaps.sum())
+    # a gap thicker than a brush slip is one drawn thing: it goes whole to the part nearest to most of it, not in slices
+    lab, n = ndimage.label(gaps, np.ones((3, 3)))
+    thick = np.unique(lab[ndimage.binary_erosion(gaps, iterations=2)])
+    for k in thick[thick > 0]:
+        m = lab == k
+        label[m] = np.bincount(label[m]).argmax()
+        ys, xs = np.nonzero(m)
+        print('unpainted area of %d px at x %d-%d, y %d-%d: given to %s' % (m.sum(), xs.min(), xs.max(), ys.min(), ys.max(), order[label[m][0]]))
 
     os.makedirs(out, exist_ok=True)
     layers, bounds = [], {}

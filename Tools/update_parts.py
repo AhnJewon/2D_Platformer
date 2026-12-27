@@ -196,7 +196,14 @@ def main(argv=None):
         if grown:
             parts = [dict(name=n, growLeft=lb[0] - nb[0], growBottom=nb[3] - lb[3], width=nb[2] - nb[0], height=nb[3] - nb[1])
                      for n, lb, nb in grown]
-            json.dump(dict(parts=parts), open(refit, 'w', encoding='utf-8'), indent=1)
+            if os.path.exists(refit):  # an earlier save Unity has not fitted yet: add its growth
+                old = {p['name']: p for p in load(refit)['parts']}
+                for p in parts:
+                    q = old.pop(p['name'], None)
+                    if q: p['growLeft'] += q['growLeft']; p['growBottom'] += q['growBottom']
+                parts += old.values()
+            json.dump(dict(parts=parts), open(refit + '.tmp', 'w', encoding='utf-8'), indent=1)
+            os.replace(refit + '.tmp', refit)  # the Editor may be looking for it
         if added:  # new sprites have no skinning yet: bind them to the bones listed in bone_layout.json
             layout = load(os.path.join(ART, 'bone_layout.json'))['parts']
             missing = [n for n in added if n not in layout]
@@ -221,7 +228,7 @@ def main(argv=None):
             else:
                 print('Unity: Editor not reachable. Unity reimports the PSB when it next opens/gets focus.')
         if os.path.exists(refit) or os.path.exists(os.path.join(ART, 'pending_skin.json')):
-            print('PENDING: grown/new parts are not fitted yet. With the Unity Editor open, run:\n'
+            print('PENDING: grown/new parts are not fitted yet. The open Unity Editor does it within a few seconds (Tools > Art Sync), or run:\n'
                   '  unity command script eval --project-path "%s" --file Tools/reimport_player.cs' % ROOT)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

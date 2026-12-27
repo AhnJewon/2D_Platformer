@@ -1,5 +1,5 @@
 {
- "_note": "Sniper draft skeleton (832x1312, y down; the head joint -> tail). Same bone names as the Android, plus hands, antennas, a 4-bone ponytail and 2-bone locks. Tune in the Skinning Editor.",
+ "_note": "Sniper draft skeleton (832x1312, y down; the head joint -> tail), on the parts of Source/sources/source_transparent.psd. Same bone names as the Android, plus hands, antennas, a 4-bone ponytail and 2-bone locks. Tune in the Skinning Editor.",
  "bones": [
   {
    "name": "root",
@@ -245,48 +245,48 @@
    "name": "arm_rear_upper",
    "parent": "chest",
    "head": [
-    540,
-    364
+    531,
+    363
    ],
    "tail": [
-    528,
-    519
+    570,
+    512
    ]
   },
   {
    "name": "arm_rear_lower",
    "parent": "arm_rear_upper",
    "head": [
-    528,
-    519
+    570,
+    512
    ],
    "tail": [
-    516,
-    692
+    632,
+    687
    ]
   },
   {
    "name": "elbow_rear",
    "parent": "arm_rear_upper",
    "head": [
-    528,
-    519
+    570,
+    512
    ],
    "tail": [
-    526,
-    547
+    579,
+    539
    ]
   },
   {
    "name": "hand_rear",
    "parent": "arm_rear_lower",
    "head": [
-    516,
-    692
+    632,
+    687
    ],
    "tail": [
-    505,
-    774
+    646,
+    770
    ]
   },
   {
@@ -411,11 +411,27 @@
   }
  ],
  "parts": {
+  "front_hand": [
+   "hand_front"
+  ],
+  "front_arm_lower": [
+   "arm_front_lower"
+  ],
+  "front_arm_upper": [
+   "arm_front_upper"
+  ],
+  "front_elbow": [
+   "elbow_front"
+  ],
+  "side_lock": [
+   "side_1",
+   "side_2"
+  ],
   "front_antenna": [
    "antenna_front"
   ],
-  "rear_antenna": [
-   "antenna_rear"
+  "bang": [
+   "head"
   ],
   "eyes": [
    "head"
@@ -423,46 +439,11 @@
   "head_base": [
    "head"
   ],
-  "neck_base": [
-   "neck"
-  ],
-  "side_lock": [
-   "side_1",
-   "side_2"
-  ],
-  "far_lock": [
-   "far_1",
-   "far_2"
-  ],
-  "ponytail": [
-   "ponytail_1",
-   "ponytail_2",
-   "ponytail_3",
-   "ponytail_4"
-  ],
-  "torso_top": [
-   "chest"
-  ],
-  "torso_bottom": [
-   "waist"
-  ],
-  "pelvis": [
-   "hip"
-  ],
-  "front_arm_upper": [
-   "arm_front_upper"
-  ],
-  "front_arm_lower": [
-   "arm_front_lower"
-  ],
-  "front_elbow": [
-   "elbow_front"
-  ],
-  "front_hand": [
-   "hand_front"
-  ],
   "front_leg_upper": [
    "leg_front_upper"
+  ],
+  "front_foot": [
+   "foot_front"
   ],
   "front_leg_lower": [
    "leg_front_lower"
@@ -473,23 +454,40 @@
   "front_ankle": [
    "ankle_front"
   ],
-  "front_foot": [
-   "foot_front"
+  "neck_base": [
+   "neck"
   ],
-  "rear_arm_upper": [
-   "arm_rear_upper"
+  "torso_top": [
+   "chest"
   ],
-  "rear_arm_lower": [
-   "arm_rear_lower"
+  "far_lock": [
+   "far_1",
+   "far_2"
   ],
-  "rear_elbow": [
-   "elbow_rear"
+  "pelvis": [
+   "hip"
+  ],
+  "torso_bottom": [
+   "hip",
+   "waist"
   ],
   "rear_hand": [
    "hand_rear"
   ],
+  "rear_arm_lower": [
+   "arm_rear_lower"
+  ],
+  "rear_arm_upper": [
+   "arm_rear_upper"
+  ],
+  "rear_elbow": [
+   "elbow_rear"
+  ],
   "rear_leg_upper": [
    "leg_rear_upper"
+  ],
+  "rear_foot": [
+   "foot_rear"
   ],
   "rear_leg_lower": [
    "leg_rear_lower"
@@ -500,8 +498,14 @@
   "rear_ankle": [
    "ankle_rear"
   ],
-  "rear_foot": [
-   "foot_rear"
+  "ponytail": [
+   "ponytail_1",
+   "ponytail_2",
+   "ponytail_3",
+   "ponytail_4"
+  ],
+  "rear_antenna": [
+   "antenna_rear"
   ]
  }
 }

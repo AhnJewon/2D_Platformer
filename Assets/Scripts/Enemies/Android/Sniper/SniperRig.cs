@@ -30,7 +30,7 @@ public class SniperRig : MonoBehaviour
     Animator anim;
     Transform model, chest, rifle;
     Vector2 buttLowLocal, buttAimLocal;
-    struct Arm { public Transform upper, lower, hand; public float l1, l2; }
+    struct Arm { public Transform upper, lower, hand, elbow; public float l1, l2; public Quaternion lowerRest, elbowRest; }
     Arm front, rear;
     float angle, raise, firedAt = -10f;
     LineRenderer laser;
@@ -54,8 +54,8 @@ public class SniperRig : MonoBehaviour
         chest = b.Get("chest");
         buttLowLocal = chest.InverseTransformPoint(chest.position + model.TransformVector(buttLow));
         buttAimLocal = chest.InverseTransformPoint(chest.position + model.TransformVector(buttAim));
-        front = MakeArm(b.Get("arm_front_upper"), b.Get("arm_front_lower"), b.Get("hand_front"));
-        rear = MakeArm(b.Get("arm_rear_upper"), b.Get("arm_rear_lower"), b.Get("hand_rear"));
+        front = MakeArm(b.Get("arm_front_upper"), b.Get("arm_front_lower"), b.Get("hand_front"), b.Get("elbow_front"));
+        rear = MakeArm(b.Get("arm_rear_upper"), b.Get("arm_rear_lower"), b.Get("hand_rear"), b.Get("elbow_rear"));
         angle = lowAngle;
 
         // drawn over the body and legs, under the head and the near arm. A respawn copy already has one
@@ -78,9 +78,10 @@ public class SniperRig : MonoBehaviour
         lastX = transform.position.x;
     }
 
-    static Arm MakeArm(Transform u, Transform l, Transform h) => new Arm
+    static Arm MakeArm(Transform u, Transform l, Transform h, Transform e) => new Arm
     {
-        upper = u, lower = l, hand = h,
+        upper = u, lower = l, hand = h, elbow = e,
+        lowerRest = l != null ? l.localRotation : Quaternion.identity, elbowRest = e != null ? e.localRotation : Quaternion.identity,
         l1 = u != null && l != null ? Vector2.Distance(u.position, l.position) : 0f,
         l2 = l != null && h != null ? Vector2.Distance(l.position, h.position) : 0f,
     };
@@ -170,6 +171,8 @@ public class SniperRig : MonoBehaviour
         Vector2 e = model.InverseTransformVector(target - arm.lower.position);
         SetAngle(arm.lower, Mathf.Atan2(e.y, e.x) * Mathf.Rad2Deg);
         if (arm.hand != null) SetAngle(arm.hand, handAngle);
+        // the elbow joint turns half as much as the arm bends, as the clips do with knees and ankles
+        if (arm.elbow != null) arm.elbow.localRotation = arm.elbowRest * Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(arm.lowerRest) * arm.lower.localRotation, 0.5f);
     }
 
     // springs: the hair swings against her movement and settles; a slow breath of its own at rest

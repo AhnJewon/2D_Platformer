@@ -36,6 +36,7 @@ Thumbs.db
 /Screenshots/
 /ArtSource/backups/
 /ArtSource/pending_refit.json
+/ArtSource/Characters/*/Rig/pending_*
 /ArtSource/parts_*/
 __pycache__/
 /ArtSource/.parts_cache/

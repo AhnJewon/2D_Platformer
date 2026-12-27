@@ -6,7 +6,7 @@ All paths for the tools are defined in `Tools/project_paths.py`.
 ArtSource/
   Characters/<Name>/          one folder per character (the first is Officer)
     Rig/                      what the rigged character (Player.psb) is built from
-      Parts/*.xcf             one GIMP file per part; save to sync (Tools > Art Sync in Unity)
+      Parts/*.xcf or *.psd    one file per part (GIMP, or openCanvas/Photoshop); save to sync (Tools > Art Sync in Unity)
       layers/                 PSB layer PNGs (written by Tools/update_parts.py)
       layer_order.json, layer_bounds.json, bone_layout.json, parts_source.json, guides/
     Sprites/                  loose sprites of this character: hand poses, expressions (<name>.xcf + sprites.json)
@@ -58,10 +58,11 @@ Art Sync also takes PSD files, e.g. from openCanvas 7. Save `<name>.psd` next to
 A new character gets its own `Characters/<Name>/` with the same sub-folders. Run the one-off tools with `CHARACTER=<Name>`.
 Its rig is `Assets/Characters/<Name>/<Name>.psb` + `<Name>.prefab` (only the player's is `Player.psb`). Steps for a new rig
 (the Android enemy was made this way):
-1. Paint one mask layer per part over the art in a GIMP file (layer name = part name).
-2. `Tools/masks_to_parts.py <xcf> --order <front-first part list>` writes `Rig/layers`, `layer_order.json`, `layer_bounds.json`.
+1. Paint one mask layer per part over the art in a GIMP file or a PSD (layer name = part name).
+2. `Tools/masks_to_parts.py <xcf or psd>` (draw order = the layer stack, or `--order <front-first part list>`) writes `Rig/layers`, `layer_order.json`, `layer_bounds.json`.
 3. Write `Rig/bone_layout.json` (bones in canvas pixels + which bone each part rides on).
-4. `Tools/build_psb.py` makes the PSB, `Tools/make_part_files.py` makes `Rig/Parts/*.xcf` for repainting.
+4. `Tools/build_psb.py` makes the PSB, `Tools/make_part_files.py` makes `Rig/Parts/*.xcf` for repainting
+   (`--psd`: PSD files for openCanvas, as the Sniper has).
 5. In Unity: `PlayerRigBuilder.BuildDraftFor("<Name>")` builds bones, meshes, weights and the prefab.
 Draw order (top = front) lives in `Rig/layer_order.json`. It can also be set from a GIMP layer stack (`order_xcf` in
 `Rig/parts_source.json`, the Android's is `Assets/Characters/Android/Android.xcf`) or from Unity (Order in Layer in the

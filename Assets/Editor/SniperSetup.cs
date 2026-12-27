@@ -1,5 +1,5 @@
 // The Sniper (Assets/Characters/Sniper): draft rig, clips, controller and prefab, then one of her in the Playground.
-// Art and bone layout come from ArtSource/Characters/Sniper (Source/build_parts.py). The rifle, the arms and the hair are
+// Art and bone layout come from ArtSource/Characters/Sniper (Source/sources/source_transparent.psd, Rig). The rifle, the arms and the hair are
 // posed at runtime (SniperRig), so the clips only move the body and legs.
 using System.IO;
 using UnityEditor;

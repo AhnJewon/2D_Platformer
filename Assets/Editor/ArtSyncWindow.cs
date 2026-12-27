@@ -9,6 +9,8 @@
 //       in ArtSource is ticked and, while the watchers run, watched at once (checked every 3 s). Only folders never seen
 //       before are added, so one you untick stays unticked.
 //     - Start / Stop / Restart, the state of each watcher and its log
+//   A part painted outside its old outline needs its mesh fitted again (Rig/pending_refit.json, written by update_parts.py).
+//   Without the `unity` command line tool the open Editor does that itself, within 3 s (ApplyPending).
 //
 // The watchers are separate processes (uv + Python). Their ids are kept in Library/ArtSync/state.json, so a script
 // recompile (domain reload) finds them again instead of starting duplicates. Each writes its log to Library/ArtSync.
@@ -175,6 +177,7 @@ public static class ArtSync
     {
         if (EditorApplication.timeSinceStartup < nextScan) return;
         nextScan = EditorApplication.timeSinceStartup + 3.0;
+        ApplyPending();
         if (!AutoAdd) return;
         if (!EditorPrefs.HasKey(Key("known"))) { RememberKnown(); return; }   // first run: what is there now is not "new"
         var known = Known;
@@ -196,6 +199,31 @@ public static class ArtSync
             LaunchSprites(state, uv);
         }
         Save(state);
+    }
+
+    // what Tools/reimport_player.cs does through the command line tool: import the PSB, then skin new parts and refit grown ones
+    public static void ApplyPending()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+        foreach (var c in AllCharacters())
+        {
+            string rig = Path.Combine(Root, "ArtSource", "Characters", c, "Rig");
+            string skin = Path.Combine(rig, "pending_skin.json"), refit = Path.Combine(rig, "pending_refit.json");
+            if (!File.Exists(skin) && !File.Exists(refit)) continue;
+            string psb = $"Assets/Characters/{c}/{(c == "Officer" ? "Player" : c)}.psb";
+            try
+            {
+                AssetDatabase.ImportAsset(psb, ImportAssetOptions.ForceUpdate);
+                if (File.Exists(skin)) { var s = PlayerRigBuilder.SkinNewParts(psb, skin); File.Delete(skin); Debug.Log("[ArtSync] " + s); }
+                if (File.Exists(refit)) { var s = PlayerRigBuilder.RefitGrownParts(psb, refit); File.Delete(refit); Debug.Log("[ArtSync] " + s); }
+            }
+            catch (Exception e)
+            {
+                // set aside, or it would fail again every 3 s
+                foreach (var f in new[] { skin, refit }) if (File.Exists(f)) { File.Delete(f + ".failed"); File.Move(f, f + ".failed"); }
+                Debug.LogError($"[ArtSync] {c}: could not fit the repainted parts ({psb}): {e}");
+            }
+        }
     }
 
     public static string Tail(string file, int lines)
